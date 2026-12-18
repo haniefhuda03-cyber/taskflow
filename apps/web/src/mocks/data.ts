@@ -1,0 +1,422 @@
+import type {
+  Activity,
+  Label,
+  SandboxDatabase,
+  Sprint,
+  Subtask,
+  Task,
+  User,
+} from "@/lib/api/types";
+
+export const ids = {
+  owner: "11111111-1111-4111-8111-111111111001",
+  member: "11111111-1111-4111-8111-111111111002",
+  viewer: "11111111-1111-4111-8111-111111111003",
+  sprint03: "22222222-2222-4222-8222-222222222003",
+  sprint04: "22222222-2222-4222-8222-222222222004",
+  auth: "33333333-3333-4333-8333-333333333001",
+  db: "33333333-3333-4333-8333-333333333002",
+  api: "33333333-3333-4333-8333-333333333003",
+  redis: "33333333-3333-4333-8333-333333333004",
+  testing: "33333333-3333-4333-8333-333333333005",
+  dx: "33333333-3333-4333-8333-333333333006",
+} as const;
+
+const users: User[] = [
+  {
+    id: ids.owner,
+    name: "Hanif Miftahulhuda",
+    email: "hanif@taskflow.dev",
+    role: "OWNER",
+    image: null,
+  },
+  {
+    id: ids.member,
+    name: "Raka Pratama",
+    email: "raka@taskflow.dev",
+    role: "MEMBER",
+    image: null,
+  },
+  {
+    id: ids.viewer,
+    name: "Guest Recruiter",
+    email: "recruiter@guest.dev",
+    role: "VIEWER",
+    image: null,
+  },
+];
+
+const sprints: Sprint[] = [
+  {
+    id: ids.sprint03,
+    name: "Sprint 03 — Core Schema & CRUD",
+    goal: "Complete the core task schema and reliable CRUD foundation.",
+    status: "COMPLETED",
+    wipLimitInProgress: 3,
+    startDate: "2026-11-23",
+    endDate: "2026-12-06",
+  },
+  {
+    id: ids.sprint04,
+    name: "Sprint 04 — Auth Hardening & Perf",
+    goal: "Harden authentication, authorization, and query performance.",
+    status: "ACTIVE",
+    wipLimitInProgress: 3,
+    startDate: "2026-12-07",
+    endDate: "2026-12-20",
+  },
+];
+
+const labels: Label[] = [
+  { id: ids.auth, name: "Auth", colorHex: "#10B981" },
+  { id: ids.db, name: "DB", colorHex: "#38BDF8" },
+  { id: ids.api, name: "API", colorHex: "#06B6D4" },
+  { id: ids.redis, name: "Redis", colorHex: "#F43F5E" },
+  { id: ids.testing, name: "Testing", colorHex: "#FBBF24" },
+  { id: ids.dx, name: "DX", colorHex: "#94A3B8" },
+];
+
+const taskRows: Array<
+  Omit<Task, "id" | "createdAt" | "updatedAt" | "deletedAt"> & {
+    title: string;
+  }
+> = [
+  {
+    code: "TSK-101",
+    title: "Integrate better-auth bearer plugin & bodyParser:false in NestJS",
+    descriptionMd: "Connect the bearer plugin and preserve the native auth handler.",
+    status: "DONE",
+    priority: "HIGH",
+    position: 1000,
+    storyPoints: 3,
+    dueDate: null,
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.owner,
+    labelIds: [ids.auth, ids.api],
+  },
+  {
+    code: "TSK-102",
+    title: "Add composite index (sprint_id, status, position) on tasks",
+    descriptionMd: "Keep board ordering and sprint filtering efficient.",
+    status: "IN_PROGRESS",
+    priority: "HIGH",
+    position: 1000,
+    storyPoints: 3,
+    dueDate: "2026-12-19T17:00:00.000Z",
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.owner,
+    labelIds: [ids.db],
+  },
+  {
+    code: "TSK-103",
+    title: "Configure Redis SlidingWindowCounter on ThrottlerGuard",
+    descriptionMd: "Apply atomic Redis rate limiting with fail-open business behavior.",
+    status: "IN_PROGRESS",
+    priority: "URGENT",
+    position: 2000,
+    storyPoints: 5,
+    dueDate: "2026-12-20T17:00:00.000Z",
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.member,
+    labelIds: [ids.redis, ids.api],
+  },
+  {
+    code: "TSK-104",
+    title: "Enforce CASL v7 ownership rules to block cross-user IDOR (403)",
+    descriptionMd: "Allow members to edit only tasks they own or are assigned.",
+    status: "IN_PROGRESS",
+    priority: "HIGH",
+    position: 3000,
+    storyPoints: 5,
+    dueDate: "2026-12-19T17:00:00.000Z",
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.owner,
+    labelIds: [ids.auth, ids.testing],
+  },
+  {
+    code: "TSK-105",
+    title: "Implement atomic status transition & append-only audit log",
+    descriptionMd: "Keep state transitions and their audit records in one transaction.",
+    status: "IN_PROGRESS",
+    priority: "MEDIUM",
+    position: 4000,
+    storyPoints: 2,
+    dueDate: "2026-12-20T17:00:00.000Z",
+    sprintId: ids.sprint04,
+    ownerId: ids.member,
+    assigneeId: ids.member,
+    labelIds: [ids.api, ids.db],
+  },
+  {
+    code: "TSK-106",
+    title: "Run Testcontainers Postgres + Redis suite in GitHub Actions",
+    descriptionMd: "Exercise the persistence and rate-limit integration boundaries.",
+    status: "IN_REVIEW",
+    priority: "HIGH",
+    position: 1000,
+    storyPoints: 5,
+    dueDate: null,
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.member,
+    labelIds: [ids.testing, ids.dx],
+  },
+  {
+    code: "TSK-107",
+    title: "Wire nestjs-zod ZodSerializerInterceptor to strip credentials",
+    descriptionMd: "Sanitize serialized responses using the shared schemas.",
+    status: "IN_REVIEW",
+    priority: "MEDIUM",
+    position: 2000,
+    storyPoints: 3,
+    dueDate: null,
+    sprintId: ids.sprint04,
+    ownerId: ids.member,
+    assigneeId: ids.member,
+    labelIds: [ids.api, ids.dx],
+  },
+  {
+    code: "TSK-108",
+    title: "Add ON DELETE SET NULL + task_code_snapshot on activity logs",
+    descriptionMd: "Retain readable audit history after a task is hard-deleted.",
+    status: "TODO",
+    priority: "MEDIUM",
+    position: 1000,
+    storyPoints: 2,
+    dueDate: null,
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.member,
+    labelIds: [ids.db],
+  },
+  {
+    code: "TSK-109",
+    title: "Expose CRUD endpoints for labels & task-label attachments",
+    descriptionMd: "Manage label metadata and attach labels to tasks idempotently.",
+    status: "TODO",
+    priority: "HIGH",
+    position: 2000,
+    storyPoints: 3,
+    dueDate: null,
+    sprintId: ids.sprint04,
+    ownerId: ids.owner,
+    assigneeId: ids.owner,
+    labelIds: [ids.api],
+  },
+  {
+    code: "TSK-110",
+    title: "Add nestjs-pino redaction rules for auth, cookie, and password",
+    descriptionMd: "Remove credentials and tokens from application logs.",
+    status: "TODO",
+    priority: "LOW",
+    position: 3000,
+    storyPoints: 1,
+    dueDate: null,
+    sprintId: ids.sprint04,
+    ownerId: ids.member,
+    assigneeId: null,
+    labelIds: [ids.dx],
+  },
+  {
+    code: "TSK-111",
+    title: "Generate type-safe Next.js SDK via @hey-api/openapi-ts",
+    descriptionMd: "Generate an API client from the OpenAPI 3.1 contract.",
+    status: "BACKLOG",
+    priority: "MEDIUM",
+    position: 1000,
+    storyPoints: 3,
+    dueDate: null,
+    sprintId: null,
+    ownerId: ids.owner,
+    assigneeId: null,
+    labelIds: [ids.api, ids.dx],
+  },
+  {
+    code: "TSK-112",
+    title: "Implement sprint complete carry-over endpoint & validation",
+    descriptionMd: "Support safe BACKLOG and NEXT_SPRINT carry-over behavior.",
+    status: "BACKLOG",
+    priority: "LOW",
+    position: 2000,
+    storyPoints: 2,
+    dueDate: null,
+    sprintId: null,
+    ownerId: ids.owner,
+    assigneeId: null,
+    labelIds: [ids.api],
+  },
+  {
+    code: "TSK-113",
+    title: "Add /health/ready probe verification for Postgres & Redis outage",
+    descriptionMd: "Verify dependency readiness and detailed 503 responses.",
+    status: "BACKLOG",
+    priority: "LOW",
+    position: 3000,
+    storyPoints: 3,
+    dueDate: null,
+    sprintId: null,
+    ownerId: ids.member,
+    assigneeId: null,
+    labelIds: [ids.redis, ids.testing],
+  },
+  {
+    code: "TSK-114",
+    title: "Set up PostgreSQL task_code_seq sequence & idempotent seed",
+    descriptionMd: "Generate stable task codes from an atomic database sequence.",
+    status: "DONE",
+    priority: "HIGH",
+    position: 1000,
+    storyPoints: 3,
+    dueDate: null,
+    sprintId: ids.sprint03,
+    ownerId: ids.owner,
+    assigneeId: ids.owner,
+    labelIds: [ids.db, ids.api],
+  },
+];
+
+const subtaskTitles: Record<string, string[]> = {
+  "TSK-101": [
+    "Register the bearer plugin with the auth handler",
+    "Disable the NestJS body parser for native auth routes",
+    "Verify sign-in and session responses",
+  ],
+  "TSK-102": [
+    "Add the composite index to the Prisma schema",
+    "Generate and apply the migration",
+    "Check the filtered board query plan",
+  ],
+  "TSK-103": [
+    "Configure Redis sliding-window storage",
+    "Expose rate-limit headers",
+    "Verify fail-open behavior when Redis is unavailable",
+  ],
+  "TSK-104": [
+    "Define the CASL v7 ability factory",
+    "Guard task mutation routes with ownership policies",
+    "Test cross-user edit rejection",
+    "Verify hard-delete authorization",
+  ],
+  "TSK-105": [
+    "Validate allowed status transitions",
+    "Write activity records in the same transaction",
+  ],
+  "TSK-106": [
+    "Start PostgreSQL and Redis test containers",
+    "Run the API integration suite in CI",
+    "Publish test results on pull requests",
+  ],
+  "TSK-107": [
+    "Define safe response schemas",
+    "Apply the serializer interceptor",
+  ],
+  "TSK-108": ["Add task snapshot columns to activity records", "Test hard-delete history retention"],
+  "TSK-109": [
+    "Implement label CRUD routes",
+    "Support idempotent task-label attachment",
+    "Reject case-insensitive duplicate labels",
+  ],
+  "TSK-110": ["Redact authorization and cookie headers", "Redact password and token fields"],
+  "TSK-111": ["Export the OpenAPI document", "Generate typed client operations"],
+  "TSK-112": ["Implement carry-over target validation", "Move unfinished tasks atomically"],
+  "TSK-113": ["Probe PostgreSQL readiness", "Probe Redis readiness"],
+  "TSK-114": [
+    "Create the task code sequence",
+    "Seed canonical tasks idempotently",
+    "Reset the sequence after seed",
+  ],
+};
+
+const tasks: Task[] = taskRows.map((row, index) => {
+  const timestamp = new Date(Date.UTC(2026, 11, 8 + index, 2, 15)).toISOString();
+  return {
+    ...row,
+    id: `44444444-4444-4444-8444-${String(444444444101 + index)}`,
+    deletedAt: null,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+});
+
+const subtasks: Subtask[] = taskRows.flatMap((task, index) => {
+  const taskNumber = index + 101;
+  const completedCounts: Record<string, number> = {
+    "TSK-101": 3,
+    "TSK-102": 2,
+    "TSK-103": 1,
+    "TSK-104": 2,
+    "TSK-105": 1,
+    "TSK-106": 3,
+    "TSK-107": 2,
+    "TSK-108": 0,
+    "TSK-109": 0,
+    "TSK-110": 0,
+    "TSK-111": 0,
+    "TSK-112": 0,
+    "TSK-113": 0,
+    "TSK-114": 3,
+  };
+  return subtaskTitles[task.code].map((title, subIndex) => ({
+    id: `55555555-5555-4555-8555-55555555${taskNumber}${subIndex + 1}`,
+    taskId: tasks[index].id,
+    title,
+    isCompleted: subIndex < completedCounts[task.code],
+    position: (subIndex + 1) * 1000,
+    createdAt: tasks[index].createdAt,
+  }));
+});
+
+const activityActions = [
+  "TASK_CREATED",
+  "STATUS_CHANGED",
+  "TASK_UPDATED",
+  "TASK_REORDERED",
+  "LABEL_ATTACHED",
+  "SUBTASK_UPDATED",
+  "STATUS_CHANGED",
+  "TASK_UPDATED",
+  "TASK_CREATED",
+  "SUBTASK_ADDED",
+  "TASK_CREATED",
+  "TASK_CREATED",
+  "TASK_CREATED",
+  "STATUS_CHANGED",
+  "TASK_UPDATED",
+];
+
+const activities: Activity[] = Array.from({ length: 29 }, (_, index) => {
+  const task = tasks[index < 28 ? Math.floor(index / 2) : 3];
+  const actor = users[index % users.length];
+  const action = activityActions[index % activityActions.length];
+  const createdAt = new Date(Date.UTC(2026, 11, 16, 8, index * 3)).toISOString();
+  return {
+    id: `66666666-6666-4666-8666-6666666609${String(index + 1).padStart(2, "0")}`,
+    taskId: task.id,
+    taskCodeSnapshot: task.code,
+    taskTitleSnapshot: task.title,
+    actorId: actor.id,
+    actorNameSnapshot: actor.name,
+    action,
+    beforeJson: action === "TASK_CREATED" ? null : { status: task.status },
+    afterJson: action === "TASK_HARD_DELETED" ? null : { action },
+    requestId: `req_seed_${String(index + 1).padStart(4, "0")}`,
+    createdAt,
+  };
+});
+
+export function createSeedDatabase(): SandboxDatabase {
+  return {
+    users: structuredClone(users),
+    sprints: structuredClone(sprints),
+    labels: structuredClone(labels),
+    tasks: structuredClone(tasks),
+    subtasks: structuredClone(subtasks),
+    activities: structuredClone(activities),
+    session: { userId: ids.owner, token: "mock-owner-session" },
+    taskCodeSequence: 114,
+  };
+}
