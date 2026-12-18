@@ -4,7 +4,7 @@ import { bearer } from 'better-auth/plugins/bearer';
 import { env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export function createAuth(prisma: PrismaService) {
+export function createAuth(prisma: PrismaService, demoMode = env.demoMode) {
   return betterAuth({
     appName: 'TaskFlow API Studio',
     baseURL: env.betterAuthUrl,
@@ -22,7 +22,7 @@ export function createAuth(prisma: PrismaService) {
           type: 'string',
           required: true,
           input: false,
-          defaultValue: env.demoMode ? 'VIEWER' : 'MEMBER',
+          defaultValue: demoMode ? 'VIEWER' : 'MEMBER',
         },
       },
     },

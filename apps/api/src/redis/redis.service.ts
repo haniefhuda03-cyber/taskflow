@@ -8,10 +8,15 @@ export class RedisService implements OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private readonly client = createClient({
     url: env.redisUrl,
+    RESP: 2,
     socket: {
       connectTimeout: 1000,
-      reconnectStrategy: (attempt) =>
-        attempt < 2 ? Math.min(attempt * 250, 500) : new Error('Redis reconnect limit reached.'),
+      reconnectStrategy: (attempt) => {
+        if (attempt > 20) {
+          return 30000;
+        }
+        return Math.min(250 * 2 ** Math.min(attempt - 1, 7), 30000);
+      },
     },
   });
 
@@ -21,11 +26,27 @@ export class RedisService implements OnModuleDestroy {
     });
   }
 
+  getClient() {
+    return this.client;
+  }
+
   async ping(): Promise<string> {
-    if (!this.client.isOpen) {
-      await this.client.connect();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        (async () => {
+          if (!this.client.isOpen) {
+            await this.client.connect();
+          }
+          return this.client.ping();
+        })(),
+        new Promise<never>((_resolve, reject) => {
+          timeout = setTimeout(() => reject(new Error('Redis ping timed out.')), 1500);
+        }),
+      ]);
+    } finally {
+      if (timeout) clearTimeout(timeout);
     }
-    return this.client.ping();
   }
 
   async onModuleDestroy(): Promise<void> {

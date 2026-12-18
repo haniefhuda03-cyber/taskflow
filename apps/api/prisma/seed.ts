@@ -1,11 +1,9 @@
 import { hashPassword } from 'better-auth/crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import type { Prisma } from '../src/generated/prisma/client.js';
 import { env } from '../src/config/env.js';
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: env.databaseUrl }),
-});
+import { seedCanonicalDemo, type DemoSeedData } from './demo-seed.js';
 
 const ownerId = '11111111-1111-4111-8111-111111111001';
 const memberId = '11111111-1111-4111-8111-111111111002';
@@ -214,12 +212,22 @@ const tasks: SeedTask[] = [
   },
 ];
 
-const subtaskIdPrefix = '55555555-5555-4555-8555-55555555';
-const activityIdPrefix = '66666666-6666-4666-8666-66666666';
-const accountIdPrefix = '77777777-7777-4777-8777-77777777';
-const labelByName = new Map(labels.map((label) => [label.name, label]));
+export const canonicalDemoData: DemoSeedData = {
+  ownerId,
+  users,
+  sprints,
+  labels,
+  tasks,
+};
 
-async function seed(): Promise<void> {
+export async function seedDemoInTransaction(
+  tx: Prisma.TransactionClient,
+  passwordHash?: string,
+): Promise<void> {
+  await seedCanonicalDemo(tx, canonicalDemoData, passwordHash);
+}
+
+export async function seedDemo(): Promise<void> {
   if (!env.demoMode) {
     console.log('DEMO_MODE=false; demo seed skipped.');
     return;
@@ -228,194 +236,27 @@ async function seed(): Promise<void> {
     throw new Error('SEED_DEMO_PASSWORD is required when DEMO_MODE=true.');
   }
 
-  const passwordHash = env.seedDemoPassword
-    ? await hashPassword(env.seedDemoPassword)
-    : undefined;
-
-  for (const user of users) {
-    await prisma.user.upsert({
-      where: { id: user.id },
-      create: { ...user, emailVerified: true },
-      update: { ...user, emailVerified: true },
-    });
-  }
-
-  if (passwordHash) {
-    for (const [index, user] of users.entries()) {
-      const accountId = `${accountIdPrefix}${String(index + 1).padStart(4, '0')}`;
-      const accountData = {
-        id: accountId,
-        accountId: user.id,
-        providerId: 'credential',
-        userId: user.id,
-        password: passwordHash,
-      };
-      await prisma.account.upsert({
-        where: { id: accountId },
-        create: accountData,
-        update: accountData,
-      });
-    }
-  }
-
-  for (const sprint of sprints) {
-    await prisma.sprint.upsert({
-      where: { id: sprint.id },
-      create: sprint,
-      update: sprint,
-    });
-  }
-
-  for (const label of labels) {
-    await prisma.label.upsert({
-      where: { id: label.id },
-      create: label,
-      update: label,
-    });
-  }
-
-  for (const task of tasks) {
-    const taskId = `44444444-4444-4444-8444-444444444${task.number}`;
-    const taskData = {
-      id: taskId,
-      code: task.code,
-      title: task.title,
-      descriptionMd:
-        task.number === 104
-          ? 'Ensure MEMBER can only update tasks where owner_id or assignee_id matches current session user.'
-          : null,
-      status: task.status,
-      priority: task.priority,
-      position: (task.number - 101) * 1000,
-      storyPoints: task.storyPoints,
-      dueDate: task.number === 104 ? new Date('2026-12-19T17:00:00.000Z') : null,
-      sprintId: task.sprintId,
-      ownerId: task.ownerId,
-      assigneeId: task.assigneeId,
-      deletedAt: null,
-      ...(task.number === 104
-        ? {
-            createdAt: new Date('2026-12-08T02:15:00.000Z'),
-            updatedAt: new Date('2026-12-17T09:42:00.000Z'),
-          }
-        : {}),
-    };
-
-    await prisma.task.upsert({
-      where: { id: taskId },
-      create: taskData,
-      update: taskData,
-    });
-
-    for (const [index, subtask] of task.subtasks.entries()) {
-      const id = `${subtaskIdPrefix}${String(task.number).slice(-3)}${index + 1}`;
-      const subtaskData = {
-        id,
-        taskId,
-        title: subtask.title,
-        isCompleted: subtask.isCompleted,
-        position: (index + 1) * 1000,
-      };
-      await prisma.subtask.upsert({
-        where: { id },
-        create: subtaskData,
-        update: subtaskData,
-      });
-    }
-
-    for (const labelName of task.labelNames) {
-      const label = labelByName.get(labelName);
-      if (!label) {
-        throw new Error(`Unknown seed label: ${labelName}.`);
-      }
-      const taskLabel = { taskId, labelId: label.id };
-      await prisma.taskLabel.upsert({
-        where: { taskId_labelId: taskLabel },
-        create: taskLabel,
-        update: {},
-      });
-    }
-
-    for (let index = 0; index < 2; index += 1) {
-      const activityNumber = (task.number - 100) * 2 + index + 1;
-      const id = `${activityIdPrefix}${String(activityNumber).padStart(4, '0')}`;
-      const actor = users.find((user) => user.id === task.ownerId);
-      if (!actor) {
-        throw new Error(`Unknown task owner for ${task.code}.`);
-      }
-      const createdAt = new Date(Date.UTC(2026, 11, 1 + task.number - 100, index * 6));
-      const activityData = {
-        id,
-        taskId,
-        taskCodeSnapshot: task.code,
-        taskTitleSnapshot: task.title,
-        actorId: actor.id,
-        actorNameSnapshot: actor.name,
-        action: index === 0 ? 'TASK_CREATED' : 'TASK_STATUS_RECORDED',
-        beforeJson: index === 0 ? {} : { status: 'TODO' },
-        afterJson: { status: task.status },
-        requestId: `seed-${task.code.toLowerCase()}-${index + 1}`,
-        createdAt,
-      };
-      await prisma.taskActivityLog.upsert({
-        where: { id },
-        create: activityData,
-        update: activityData,
-      });
-    }
-
-  }
-
-  const task109 = tasks.find((task) => task.number === 109);
-  if (!task109) {
-    throw new Error('Canonical task TSK-109 is missing.');
-  }
-  const detachedLog = {
-    id: `${activityIdPrefix}0901`,
-    taskId: null,
-    taskCodeSnapshot: task109.code,
-    taskTitleSnapshot: task109.title,
-    actorId: ownerId,
-    actorNameSnapshot: 'Hanif Miftahulhuda',
-    action: 'TASK_HARD_DELETED',
-    beforeJson: {
-      code: task109.code,
-      deletedAt: '2026-12-18T05:10:00.000Z',
-    },
-    afterJson: Prisma.JsonNull,
-    requestId: 'req_01j9k8m8f0e4',
-    createdAt: new Date('2026-12-18T05:12:00.000Z'),
-  };
-  await prisma.taskActivityLog.upsert({
-    where: { id: detachedLog.id },
-    create: detachedLog,
-    update: detachedLog,
+  const passwordHash = await hashPassword(env.seedDemoPassword);
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: env.databaseUrl }),
   });
-
-  await prisma.$queryRaw`
-    SELECT setval(
-      'task_code_seq',
-      GREATEST(
-        114,
-        COALESCE((SELECT MAX(NULLIF(split_part(code, '-', 2), '')::integer) FROM tasks), 0),
-        COALESCE((SELECT MAX(NULLIF(regexp_replace(task_code_snapshot, '[^0-9]', '', 'g'), '')::integer) FROM task_activity_logs), 0)
-      ),
-      true
-    )
-  `;
-
-  console.log('Seed completed: 3 users, 2 sprints, 6 labels, 14 tasks.');
-}
-
-async function main(): Promise<void> {
   try {
-    await seed();
-  } catch (error) {
-    console.error('Seed failed.', error);
-    process.exitCode = 1;
+    await prisma.$transaction((tx) => seedDemoInTransaction(tx, passwordHash));
+    console.log('Seed completed: 3 users, 2 sprints, 6 labels, 14 tasks.');
   } finally {
     await prisma.$disconnect();
   }
 }
 
-await main();
+async function main(): Promise<void> {
+  try {
+    await seedDemo();
+  } catch (error) {
+    console.error('Seed failed.', error);
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
+  void main();
+}

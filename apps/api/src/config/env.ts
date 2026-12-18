@@ -43,6 +43,11 @@ const EnvSchema = z
     BETTER_AUTH_URL: z.string().url(),
     DEMO_MODE: z.enum(['true', 'false']).transform((value) => value === 'true'),
     SEED_DEMO_PASSWORD: z.string().optional(),
+    TRUST_PROXY: z
+      .enum(['false', 'true'])
+      .or(z.coerce.number().int().min(0))
+      .optional()
+      .default('false'),
   })
   .superRefine((config, context) => {
     if (config.DEMO_MODE && !config.SEED_DEMO_PASSWORD) {
@@ -72,4 +77,5 @@ export const env = {
   betterAuthUrl: result.data.BETTER_AUTH_URL,
   demoMode: result.data.DEMO_MODE,
   seedDemoPassword: result.data.SEED_DEMO_PASSWORD,
+  trustProxy: result.data.TRUST_PROXY,
 };

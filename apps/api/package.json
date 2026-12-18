@@ -9,10 +9,13 @@
     "prisma:migrate:create": "prisma migrate dev --create-only",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
-    "start": "node dist/main.js",
-    "start:dev": "tsc -p tsconfig.build.json && node dist/main.js",
-    "start:prod": "node dist/main.js",
+    "start": "node dist/src/main.js",
+    "start:dev": "tsc -p tsconfig.build.json && node dist/src/main.js",
+    "start:prod": "node dist/src/main.js",
     "test:unit": "tsx --test src/authorization/ability.factory.spec.ts",
+    "test": "npm run test:unit",
+    "test:int": "tsc -p tsconfig.test.json && node --test .test-dist/test/domain.int.spec.js",
+    "openapi:export": "tsx src/openapi/export.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -42,13 +45,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@ucast/mongo2js": "^2.0.0",
     "@eslint/js": "^9.39.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.0",
+    "@types/supertest": "^6.0.3",
+    "@ucast/mongo2js": "^2.0.0",
     "eslint": "^9.39.1",
     "globals": "^16.5.0",
     "prisma": "^7.10.1",
+    "supertest": "^7.1.4",
     "testcontainers": "^12.2.3",
     "tsx": "^4.21.0",
     "typescript-eslint": "^8.62.0"

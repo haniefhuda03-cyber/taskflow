@@ -1,0 +1,437 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "operationId": "DomainController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "DomainController_users",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/sprints": {
+      "get": {
+        "operationId": "DomainController_sprints",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "post": {
+        "operationId": "DomainController_createSprint",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/sprints/{id}": {
+      "patch": {
+        "operationId": "DomainController_updateSprint",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/sprints/{id}/activate": {
+      "post": {
+        "operationId": "DomainController_activateSprint",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/sprints/{id}/complete": {
+      "post": {
+        "operationId": "DomainController_completeSprint",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/labels": {
+      "get": {
+        "operationId": "DomainController_labels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "post": {
+        "operationId": "DomainController_createLabel",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/labels/{id}": {
+      "patch": {
+        "operationId": "DomainController_updateLabel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "delete": {
+        "operationId": "DomainController_deleteLabel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks": {
+      "get": {
+        "operationId": "DomainController_tasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "post": {
+        "operationId": "DomainController_createTask",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{id}": {
+      "get": {
+        "operationId": "DomainController_taskDetail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "patch": {
+        "operationId": "DomainController_updateTask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "delete": {
+        "operationId": "DomainController_deleteTask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{id}/status": {
+      "patch": {
+        "operationId": "DomainController_updateTaskStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{id}/restore": {
+      "post": {
+        "operationId": "DomainController_restoreTask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{taskId}/labels/{labelId}": {
+      "post": {
+        "operationId": "DomainController_attachLabel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "delete": {
+        "operationId": "DomainController_detachLabel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{taskId}/subtasks": {
+      "post": {
+        "operationId": "DomainController_createSubtask",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{taskId}/subtasks/{subId}": {
+      "patch": {
+        "operationId": "DomainController_updateSubtask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      },
+      "delete": {
+        "operationId": "DomainController_deleteSubtask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/tasks/{id}/activities": {
+      "get": {
+        "operationId": "DomainController_taskActivities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/activities": {
+      "get": {
+        "operationId": "DomainController_activities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/demo/reset": {
+      "post": {
+        "operationId": "DomainController_demoReset",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ]
+      }
+    },
+    "/api/v1/auth/sign-up/email": {
+      "post": {
+        "summary": "Sign up with email and password",
+        "description": "Native Better Auth envelope. Role is server-controlled and input is false.",
+        "responses": {
+          "201": {
+            "description": "Account created"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sign-in/email": {
+      "post": {
+        "summary": "Sign in with email and password",
+        "responses": {
+          "200": {
+            "description": "Session created"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "summary": "Sign out",
+        "responses": {
+          "200": {
+            "description": "Session revoked"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/get-session": {
+      "get": {
+        "summary": "Get active session",
+        "responses": {
+          "200": {
+            "description": "Active session"
+          }
+        }
+      }
+    }
+  },
+  "info": {
+    "title": "TaskFlow API Studio",
+    "description": "RESTful To-Do and Agile/Scrum Board API",
+    "version": "1.3.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "http://localhost:4000"
+    }
+  ],
+  "components": {
+    "schemas": {}
+  }
+}
