@@ -1,7 +1,20 @@
 {
   "name": "@taskflow/api",
   "private": true,
-  "scripts": {},
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint \"src/**/*.ts\" \"prisma/**/*.ts\" \"prisma.config.ts\"",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:create": "prisma migrate dev --create-only",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts",
+    "start": "node dist/main.js",
+    "start:dev": "tsc -p tsconfig.build.json && node dist/main.js",
+    "start:prod": "node dist/main.js",
+    "test:unit": "tsx --test src/authorization/ability.factory.spec.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
   "dependencies": {
     "@casl/ability": "^7.1.4",
     "@nestjs-redis/throttler-storage": "^2.0.2",
@@ -15,7 +28,9 @@
     "@scalar/nestjs-api-reference": "^1.2.50",
     "@thallesp/nestjs-better-auth": "^2.8.1",
     "better-auth": "^1.7.30",
+    "dotenv": "^16.6.1",
     "express": "^5.3.0",
+    "helmet": "^8.1.0",
     "nestjs-pino": "^5.3.2",
     "nestjs-zod": "^5.6.0",
     "pino": "^10.4.0",
@@ -27,7 +42,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ucast/mongo2js": "^2.0.0",
+    "@eslint/js": "^9.39.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.4.0",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
     "prisma": "^7.10.1",
-    "testcontainers": "^12.2.3"
+    "testcontainers": "^12.2.3",
+    "tsx": "^4.21.0",
+    "typescript-eslint": "^8.62.0"
   }
 }
