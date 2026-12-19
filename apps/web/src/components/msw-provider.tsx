@@ -2,11 +2,16 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { Brand } from "@/components/icon";
 import { siteConfig } from "@/config/site";
+import { usePathname } from "next/navigation";
+import { PublicGuide } from "./public-guide";
 
 let workerStartPromise: Promise<void> | null = null;
 
 function startMockWorker(): Promise<void> {
+  // MSW's browser export is deliberately unavailable in the server graph.
+  if (typeof window === "undefined") return Promise.resolve();
   if (!workerStartPromise) {
     workerStartPromise = import("@/mocks/browser")
       .then(({ worker }) =>
@@ -25,11 +30,12 @@ function startMockWorker(): Promise<void> {
 }
 
 export function MswProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 15_000, refetchOnWindowFocus: false, retry: 1 },
+          queries: { staleTime: 15_000, refetchOnWindowFocus: siteConfig.apiMode === 'live', retry: 1 },
           mutations: { retry: 0 },
         },
       }),
@@ -81,23 +87,12 @@ export function MswProvider({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <main className="boot-screen" aria-label="Starting TaskFlow API Studio">
-        <div className="boot-card">
-          <span className="brand-mark">TF</span>
-          <div className="skeleton-line skeleton-wide" />
-          <div className="skeleton-line" />
-          <div className="skeleton-board">
-            {Array.from({ length: 5 }, (_, index) => (
-              <div className="skeleton-column" key={index}>
-                <div className="skeleton-line" />
-                <div className="skeleton-task" />
-                <div className="skeleton-task" />
-              </div>
-            ))}
-          </div>
-          <p className="muted">Starting the interactive sandbox…</p>
+      <>
+        <div className="boot-screen" id="sign-in" aria-label="Starting TaskFlow">
+          <Brand />
         </div>
-      </main>
+        <PublicGuide path={pathname} />
+      </>
     );
   }
 

@@ -1,0 +1,33 @@
+FROM node:22-slim AS deps
+WORKDIR /opt/taskflow
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci --no-audit --no-fund
+
+FROM deps AS web
+ARG NEXT_PUBLIC_DONATE_URL
+ARG TASKFLOW_SITE_URL
+COPY apps/api/openapi.json apps/api/
+COPY apps/web/tsconfig.json apps/web/*.mjs apps/web/
+COPY apps/web/public/ apps/web/public/
+COPY apps/web/src/ apps/web/src/
+ENV NEXT_PUBLIC_API_MODE=live NEXT_PUBLIC_DEMO_MODE=false NEXT_PUBLIC_API_BASE_URL=/api/v1 TASKFLOW_API_INTERNAL=http://api:4000
+RUN npm --workspace @taskflow/web run build && chown -R node:node apps/web/.next
+ENV NODE_ENV=production
+USER node
+WORKDIR /opt/taskflow/apps/web
+CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]
+
+# Default image for Docker hosts without a build target setting.
+FROM deps AS api
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY apps/api/tsconfig*.json apps/api/prisma.config.ts apps/api/
+COPY apps/api/prisma/ apps/api/prisma/
+COPY apps/api/src/ apps/api/src/
+RUN DATABASE_URL=postgresql://localhost/build npm --workspace @taskflow/api run prisma:generate && npm --workspace @taskflow/api run build
+ENV NODE_ENV=production
+USER node
+WORKDIR /opt/taskflow/apps/api
+CMD ["sh", "-ec", "../../node_modules/.bin/prisma migrate deploy && exec node dist/src/main.js"]

@@ -1,3 +1,5 @@
+import { UseInterceptors } from '@nestjs/common';
+import { WorkspaceInterceptor } from './scope.js';
 import {
   Body,
   Controller,
@@ -53,7 +55,8 @@ interface AuthRequest extends Request {
   user: { id: string; role: 'OWNER' | 'MEMBER' | 'VIEWER'; name?: string };
 }
 
-@Controller('api/v1')
+@Controller(['api/v1', 'api/v1/workspaces/:workspaceId'])
+@UseInterceptors(WorkspaceInterceptor)
 @UseGuards(AuthenticatedGuard)
 export class DomainController {
   constructor(private readonly service: DomainService) {}

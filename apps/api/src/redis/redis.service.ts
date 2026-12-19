@@ -9,6 +9,7 @@ export class RedisService implements OnModuleDestroy {
   private readonly client = createClient({
     url: env.redisUrl,
     RESP: 2,
+    disableOfflineQueue: true,
     socket: {
       connectTimeout: 1000,
       reconnectStrategy: (attempt) => {

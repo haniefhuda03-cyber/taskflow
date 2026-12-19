@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getRecentExchanges, subscribeToExchanges } from "@/lib/api/inspector-events";
 import type { InspectorExchange } from "@/lib/api/types";
+import { label } from "@/lib/ui-text";
 import { ShikiCode } from "@/components/shiki-code";
 
 type InspectorTab = "pipeline" | "headers" | "request" | "response" | "curl";
@@ -43,8 +44,28 @@ export function InspectorDrawer({
   const [exchanges, setExchanges] = useState<InspectorExchange[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>("pipeline");
-  const [dock, setDock] = useState<"right" | "bottom">("right");
   const [width, setWidth] = useState(420);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    const panel = document.querySelector<HTMLElement>(".inspector-drawer");
+    panel?.querySelector<HTMLButtonElement>(".inspector-actions button")?.focus();
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !panel || innerWidth >= 1280 || document.querySelector('[role="dialog"]')) return;
+      const controls = [...panel.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),a[href]")]
+        .filter(node => node.getClientRects().length);
+      const first=controls[0], last=controls.at(-1);
+      if (first && last && (event.shiftKey ? document.activeElement===first : document.activeElement===last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", trap);
+    return () => {
+      document.removeEventListener("keydown", trap);
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
 
   useEffect(() => {
     setExchanges(getRecentExchanges());
@@ -53,6 +74,20 @@ export function InspectorDrawer({
       setSelectedId(exchange.id);
     });
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    root.style.setProperty("--inspector-width", width + "px");
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector('[role="dialog"]')) onClose();
+    };
+    window.addEventListener("keydown", escape);
+    return () => {
+      root.style.removeProperty("--inspector-width");
+      window.removeEventListener("keydown", escape);
+    };
+  }, [open, width, onClose]);
 
   const selected = useMemo(
     () => exchanges.find((exchange) => exchange.id === selectedId) ?? exchanges[0] ?? null,
@@ -73,9 +108,9 @@ export function InspectorDrawer({
               <dt>X-Request-ID</dt>
               <dd className="mono">{selected.requestId}</dd>
               <dt>X-RateLimit-Limit</dt>
-              <dd>{selected.responseHeaders["x-ratelimit-limit"] ?? "Not provided"}</dd>
+              <dd>{selected.responseHeaders["x-ratelimit-limit"] ?? selected.responseHeaders["x-ratelimit-limit-business"] ?? "Not provided"}</dd>
               <dt>X-RateLimit-Remaining</dt>
-              <dd>{selected.responseHeaders["x-ratelimit-remaining"] ?? "Not provided"}</dd>
+              <dd>{selected.responseHeaders["x-ratelimit-remaining"] ?? selected.responseHeaders["x-ratelimit-remaining-business"] ?? "Not provided"}</dd>
               <dt>Retry-After</dt>
               <dd>{selected.responseHeaders["retry-after"] ?? "Not provided"}</dd>
               <dt>Latency</dt>
@@ -104,7 +139,7 @@ export function InspectorDrawer({
               <span className="pipeline-dot" />
               <span>{step}</span>
               {selected.errorCode && step === "Response" ? (
-                <code>{selected.errorCode}</code>
+                <code>{label(selected.errorCode)}</code>
               ) : null}
             </li>
           ))}
@@ -153,15 +188,16 @@ export function InspectorDrawer({
   const copyCurl = async () => {
     try {
       await navigator.clipboard.writeText(curl);
+      window.dispatchEvent(new CustomEvent("taskflow:feedback",{detail:{ok:true,message:"cURL copied."}}));
     } catch (error) {
+      window.dispatchEvent(new CustomEvent("taskflow:feedback",{detail:{ok:false,message:"Cannot access clipboard."}}));
       console.error("cURL could not be copied to the clipboard.", error);
     }
   };
 
   return (
     <aside
-      className={`inspector-drawer ${dock === "bottom" ? "inspector-bottom" : ""}`}
-      style={dock === "right" ? { width } : undefined}
+      className="inspector-drawer"
       aria-label="Live API Inspector"
     >
       <header className="inspector-heading">
@@ -170,20 +206,11 @@ export function InspectorDrawer({
           <h2>Live API Inspector</h2>
         </div>
         <div className="inspector-actions">
-          <button
-            className="icon-button"
-            onClick={() => setDock((current) => (current === "right" ? "bottom" : "right"))}
-            aria-label={`Dock inspector ${dock === "right" ? "to bottom" : "to right"}`}
-            title={`Dock ${dock === "right" ? "bottom" : "right"}`}
-          >
-            ⇄
-          </button>
           <button className="icon-button" onClick={onClose} aria-label="Close inspector">
             ×
           </button>
         </div>
       </header>
-      {dock === "right" ? (
         <label className="inspector-resize">
           <span>Panel width</span>
           <input
@@ -195,7 +222,6 @@ export function InspectorDrawer({
             aria-label="Inspector panel width"
           />
         </label>
-      ) : null}
       <div className="inspector-content">
         <div className="exchange-list">
           {exchanges.length === 0 ? (

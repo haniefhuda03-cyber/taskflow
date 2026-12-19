@@ -30,6 +30,10 @@ Before writing or editing code, \*\*explicitly read\*\* the relevant sections of
 
 \## 2. Mandatory v1.3 Errata (Read Before Implementing)
 
+### UI Token Refresh — Eye-Comfort Override
+
+The frontend uses the softened charcoal-slate dark palette and calm off-white light palette in `apps/web/src/app/globals.css`. Keep 90% of surfaces neutral, use low-opacity semantic tints sparingly, reserve solid accents for primary actions and active indicators, and do not replace the override with the original stronger Prompt palette without an accessibility contrast review.
+
 Apply these 5 corrections on top of `PRD.md` and `PROMPT.md`:
 
 

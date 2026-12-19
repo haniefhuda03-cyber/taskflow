@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build --workspace @taskflow/web"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[context.deploy-preview.environment]
+  TASKFLOW_PUBLIC_ONLY = "true"
+
+[context.branch-deploy.environment]
+  TASKFLOW_PUBLIC_ONLY = "true"

@@ -1,3 +1,4 @@
+import { currentScope } from './scope.js';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -57,7 +58,13 @@ const uuidSchema = z.string().uuid();
 
 @Injectable()
 export class DomainService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly db: PrismaService) {}
+
+  private get prisma(): Prisma.TransactionClient { return currentScope.getStore() ?? this.db; }
+  private transaction<T>(run: (tx: Prisma.TransactionClient) => Promise<T>) {
+    const tx = currentScope.getStore();
+    return tx ? run(tx) : this.db.$transaction(run);
+  }
 
   private requireOwner(user: CurrentUser): void {
     if (user.role !== 'OWNER') {
@@ -83,6 +90,7 @@ export class DomainService {
   }
 
   private canUpdateTask(user: CurrentUser, task: { ownerId: string; assigneeId: string | null }): boolean {
+    if (user.role === 'VIEWER') return false;
     return user.role === 'OWNER'
       || task.ownerId === user.id
       || task.assigneeId === user.id;
@@ -162,6 +170,7 @@ export class DomainService {
 
   async sprints(_user: CurrentUser, requestId: string) {
     const sprints = await this.prisma.sprint.findMany({
+      where: { archivedAt: null },
       include: {
         tasks: {
           where: { deletedAt: null },
@@ -206,7 +215,7 @@ export class DomainService {
   async updateSprint(user: CurrentUser, id: string, body: unknown, requestId: string) {
     this.requireOwner(user);
     const sprint = await this.prisma.sprint.findUnique({ where: { id } });
-    if (!sprint) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
+    if (!sprint || sprint.archivedAt) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
     if (sprint.status === SprintStatus.COMPLETED) {
       throw new TaskFlowException('SPRINT_ALREADY_COMPLETED', 'Completed sprints are immutable.', 409);
     }
@@ -224,9 +233,9 @@ export class DomainService {
 
   async activateSprint(user: CurrentUser, id: string, requestId: string) {
     this.requireOwner(user);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transaction(async (tx) => {
       const sprint = await tx.sprint.findUnique({ where: { id } });
-      if (!sprint) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
+      if (!sprint || sprint.archivedAt) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
       if (sprint.status === SprintStatus.COMPLETED) {
         throw new TaskFlowException('SPRINT_ALREADY_COMPLETED', 'Completed sprints are immutable.', 409);
       }
@@ -252,9 +261,9 @@ export class DomainService {
       }).strict(),
     ]);
     const dto = parseWithZod(schema, body);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transaction(async (tx) => {
       const sprint = await tx.sprint.findUnique({ where: { id } });
-      if (!sprint) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
+      if (!sprint || sprint.archivedAt) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
       if (sprint.status === SprintStatus.COMPLETED) {
         throw new TaskFlowException('SPRINT_ALREADY_COMPLETED', 'Completed sprints are immutable.', 409);
       }
@@ -531,20 +540,20 @@ export class DomainService {
     }
     if (sprintId) {
       const sprint = await this.prisma.sprint.findUnique({ where: { id: sprintId } });
-      if (!sprint) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
+      if (!sprint || sprint.archivedAt) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
       if (sprint.status === SprintStatus.COMPLETED) {
         throw new TaskFlowException('SPRINT_ALREADY_COMPLETED', 'Completed sprint mutations are forbidden.', 409);
       }
       if (status !== 'TODO') status = 'TODO';
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const sequence = await tx.$queryRaw<Array<{ seq: bigint }>>`
-        SELECT nextval('task_code_seq') AS seq
-      `;
+    return this.transaction(async (tx) => {
+      const sequence = currentScope.getStore()
+        ? await tx.$queryRaw<{ seq: number }[]>`UPDATE workspaces SET counter=counter+1 WHERE id=taskflow_scope() RETURNING counter as seq`
+        : await tx.$queryRaw<{ seq: bigint }[]>`SELECT nextval('task_code_seq') AS seq`;
       const codeNumber = Number(sequence[0]?.seq);
       const code = `TSK-${codeNumber}`;
-      const duplicate = await tx.task.findUnique({ where: { code } });
+      const duplicate = await tx.task.findFirst({ where: { code } });
       if (duplicate) {
         throw new TaskFlowException('DUPLICATE_TASK_CODE', 'Task code already exists.', 409);
       }
@@ -606,7 +615,7 @@ export class DomainService {
       dueDate: task.dueDate,
       assigneeId: task.assigneeId,
     };
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const updated = await this.transaction(async (tx) => {
       const data: Record<string, unknown> = { ...dto };
       if (dto.dueDate !== undefined) {
         data.dueDate = dto.dueDate ? new Date(dto.dueDate) : null;
@@ -674,13 +683,13 @@ export class DomainService {
         );
       }
       const sprint = await this.prisma.sprint.findUnique({ where: { id: targetSprintId } });
-      if (!sprint) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
+      if (!sprint || sprint.archivedAt) throw new TaskFlowException('SPRINT_NOT_FOUND', 'Sprint was not found.', 404);
       if (sprint.status === SprintStatus.COMPLETED) {
         throw new TaskFlowException('SPRINT_ALREADY_COMPLETED', 'Completed sprint mutations are forbidden.', 409);
       }
     }
 
-    const data = await this.prisma.$transaction(async (tx) => {
+    const data = await this.transaction(async (tx) => {
       let position = dto.position ?? task.position;
       if (dto.beforeTaskId || dto.afterTaskId) {
         const neighborId = dto.beforeTaskId ?? dto.afterTaskId;
@@ -808,7 +817,7 @@ export class DomainService {
       throw new TaskFlowException('SPRINT_ALREADY_COMPLETED', 'Completed sprint tasks are immutable.', 409);
     }
     if (permanent) {
-      await this.prisma.$transaction(async (tx) => {
+      await this.transaction(async (tx) => {
         await this.logActivity(tx, {
           taskId: null,
           taskCodeSnapshot: task.code,
@@ -827,7 +836,7 @@ export class DomainService {
       throw new TaskFlowException('TASK_ALREADY_DELETED', 'Task is already deleted.', 409);
     }
     const deletedAt = new Date();
-    const data = await this.prisma.$transaction(async (tx) => {
+    const data = await this.transaction(async (tx) => {
       const updated = await tx.task.update({ where: { id }, data: { deletedAt } });
       await this.logActivity(tx, {
         taskId: id,
@@ -854,7 +863,7 @@ export class DomainService {
       ? await this.prisma.sprint.findUnique({ where: { id: task.sprintId } })
       : null;
     const fallbackToBacklog = originalSprint?.status === SprintStatus.COMPLETED;
-    const data = await this.prisma.$transaction(async (tx) => {
+    const data = await this.transaction(async (tx) => {
       const updated = await tx.task.update({
         where: { id },
         data: {
@@ -908,7 +917,7 @@ export class DomainService {
       where: { taskId_labelId: { taskId, labelId } },
     });
     if (existing) return { data: existing, requestId };
-    const data = await this.prisma.$transaction(async (tx) => {
+    const data = await this.transaction(async (tx) => {
       const attached = await tx.taskLabel.create({ data: { taskId, labelId } });
       await this.logActivity(tx, {
         taskId,
@@ -936,7 +945,7 @@ export class DomainService {
       where: { taskId_labelId: { taskId, labelId } },
     });
     if (!existing) return { data: null, requestId };
-    await this.prisma.$transaction(async (tx) => {
+    await this.transaction(async (tx) => {
       await tx.taskLabel.delete({
         where: { taskId_labelId: { taskId, labelId } },
       });
@@ -966,7 +975,7 @@ export class DomainService {
     if (count >= 20) {
       throw new TaskFlowException('SUBTASK_LIMIT_EXCEEDED', 'A task can have at most 20 subtasks.', 422);
     }
-    const data = await this.prisma.$transaction(async (tx) => {
+    const data = await this.transaction(async (tx) => {
       const max = await tx.subtask.aggregate({
         where: { taskId },
         _max: { position: true },
@@ -1007,7 +1016,7 @@ export class DomainService {
       where: { id: subId, taskId },
     });
     if (!subtask) throw new TaskFlowException('SUBTASK_NOT_FOUND', 'Subtask was not found.', 404);
-    const data = await this.prisma.$transaction(async (tx) => {
+    const data = await this.transaction(async (tx) => {
       const updated = await tx.subtask.update({ where: { id: subId }, data: dto });
       await this.logActivity(tx, {
         taskId,
@@ -1035,7 +1044,7 @@ export class DomainService {
       where: { id: subId, taskId },
     });
     if (!subtask) throw new TaskFlowException('SUBTASK_NOT_FOUND', 'Subtask was not found.', 404);
-    await this.prisma.$transaction(async (tx) => {
+    await this.transaction(async (tx) => {
       await tx.subtask.delete({ where: { id: subId } });
       await this.logActivity(tx, {
         taskId,
@@ -1108,7 +1117,8 @@ export class DomainService {
       throw new TaskFlowException('DEMO_MODE_DISABLED', 'Demo mode is disabled.', 404);
     }
     this.requireOwner(user);
-    await this.prisma.$transaction(async (tx) => {
+    if (currentScope.getStore()) throw new TaskFlowException('DEMO_MODE_DISABLED', 'Demo mode is disabled.', 404);
+    await this.transaction(async (tx) => {
       await tx.taskActivityLog.deleteMany();
       await tx.taskLabel.deleteMany();
       await tx.subtask.deleteMany();

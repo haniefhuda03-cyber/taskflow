@@ -416,7 +416,7 @@ export function createSeedDatabase(): SandboxDatabase {
     tasks: structuredClone(tasks),
     subtasks: structuredClone(subtasks),
     activities: structuredClone(activities),
-    session: { userId: ids.owner, token: "mock-owner-session" },
+    session: null,
     taskCodeSequence: 114,
   };
 }

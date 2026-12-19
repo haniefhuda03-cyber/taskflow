@@ -1,0 +1,73 @@
+.guide {
+  background: var(--canvas);
+  color: var(--text);
+  font: 400 16px/1.65 var(--ui-font);
+  overflow-wrap: anywhere;
+  padding: 0 max(5vw, (100% - 1160px)/2);
+  min-height: 100svh;
+}
+.guide-top, .guide-top nav, .guide footer, .guide a, .guide-label, .guide-tips :is(h2,h3) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guide-top, .guide footer {
+  justify-content: space-between;
+  padding-block: 24px;
+  font-size: 14px;
+}
+.guide-top { border-bottom: 1px solid var(--border); }
+.guide-top nav { gap: clamp(18px, 3vw, 46px); }
+.guide a { min-height: 42px; font-weight: 600; border-radius: 12px; }
+.guide a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.guide-brand .brand-name { display: inline; }
+.guide-action, .guide-primary, .guide-label, .guide-discover {
+  width: fit-content;
+  border-radius: 12px;
+  padding: 9px 15px;
+  background: var(--tint);
+  color: var(--accent-ink);
+}
+.guide .guide-primary { background: var(--accent); color: #052e22; padding: 13px 22px; }
+[data-theme="light"] .guide .guide-primary { background: #047857; color: white; }
+.guide-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: clamp(24px, 5vw, 90px);
+  align-items: center;
+  padding-block: clamp(40px, 5.5vw, 86px);
+}
+.guide-hero img { width: 100%; height: auto; object-fit: cover; border-radius: 24px; }
+.guide-label { font-weight: 600; font-size: 14px; margin: 0 0 24px; border-radius: 40px; padding: 6px 14px; }
+.guide-hero :is(h1,h2) {
+  font: 650 clamp(38px, 4.6vw, 66px)/1.07 var(--ui-font);
+  letter-spacing: -.05em;
+  margin: 0;
+  text-wrap: balance;
+}
+.guide-lead { color: var(--text-secondary); font-size: clamp(16px, 1.35vw, 20px); margin: 24px 0 30px; }
+.guide-tips, .guide #features > div { display: grid; gap: 20px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.guide-tips section { background: var(--card); border-radius: 20px; padding: clamp(24px, 3vw, 38px); }
+.guide-tips :is(h2,h3), .guide #features :is(h2,h3) { margin: 0; font-size: 22px; line-height: 1.25; letter-spacing: -.03em; }
+.guide-tips svg { flex: none; color: var(--accent-ink); }
+.guide-tips p { margin: 12px 0 0; color: var(--text-secondary); }
+.guide #features { padding-block: 54px; }
+.guide #features > div { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 24px; }
+.guide #features a { justify-content: space-between; font-size: 15px; background: var(--card); padding: 14px 18px; }
+.guide #features a[aria-current], .guide #features a:hover { color: var(--accent-ink); background: var(--tint); }
+.guide footer { border-top: 1px solid var(--border); color: var(--text-secondary); flex-wrap: wrap; }
+.login-side .guide-discover { display: inline-flex; align-items: center; margin: 6px auto 0; min-height: 36px; font-weight: 600; }
+.login-side footer:has(.guide-discover) { display: grid; justify-items: center; }
+@media (max-width: 860px) {
+  .guide-top nav { display: none; }
+  .guide #features > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .guide-hero, .guide-tips { grid-template-columns: 1fr; }
+  .guide-hero img { max-height: 320px; object-position: center 38%; }
+}
+@media (max-width: 480px) {
+  .guide #features > div { grid-template-columns: 1fr; }
+  .guide-top { flex-wrap: wrap; }
+  .guide-action { font-size: 13px; padding: 6px 10px; }
+  .guide .guide-brand .brand-name { font-size: 18px; }
+  .guide-hero img { max-height: 220px; }
+}

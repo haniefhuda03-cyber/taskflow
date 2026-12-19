@@ -1,0 +1,72 @@
+name: taskflow-live
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_DB: taskflow
+      POSTGRES_PASSWORD: ${LIVE_DB_PASSWORD:?Missing database password}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "taskflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.live
+      target: api
+    environment:
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_TEST_RECIPIENT: ${RESEND_TEST_RECIPIENT:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-}
+      SERVER_TIME_ZONE: ${SERVER_TIME_ZONE:-Asia/Jakarta}
+      PORT: "4000"
+      DEMO_MODE: "false"
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://taskflow:${LIVE_DB_PASSWORD}@db:5432/taskflow
+      BETTER_AUTH_SECRET: ${LIVE_AUTH_SECRET:?Missing auth secret}
+      BETTER_AUTH_URL: http://localhost:${LIVE_PORT:-3100}
+      CORS_ORIGINS: http://localhost:${LIVE_PORT:-3100},http://127.0.0.1:${LIVE_PORT:-3100}
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.live
+      target: web
+      args:
+        NEXT_PUBLIC_DONATE_URL: ${NEXT_PUBLIC_DONATE_URL:-}
+        TASKFLOW_SITE_URL: ${TASKFLOW_SITE_URL:-http://localhost:${LIVE_PORT:-3100}}
+    ports:
+      - "127.0.0.1:${LIVE_PORT:-3100}:3000"
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+volumes:
+  data:

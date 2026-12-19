@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { createSeedDatabase } from "@/mocks/data";
-import { mockDemoPassword } from "@/mocks/credentials";
+import { matchesPassword, savePassword } from "@/mocks/credentials";
+import { getChaosSettings } from "@/mocks/chaos";
 import {
   getDatabase,
   replaceDatabase,
@@ -96,6 +97,7 @@ function fail(
   code: string,
   message: string,
   details?: unknown,
+  extraHeaders?: Record<string, string>,
 ): Response {
   return new HttpResponse(
     JSON.stringify({
@@ -109,7 +111,10 @@ function fail(
     }),
     {
       status,
-      headers: responseHeaders(request, { "content-type": "application/json" }),
+      headers: responseHeaders(request, {
+        "content-type": "application/json",
+        ...extraHeaders,
+      }),
     },
   );
 }
@@ -221,6 +226,46 @@ function parseJson<T>(request: Request): Promise<T> {
 }
 
 export const handlers = [
+  http.all("*/api/v1/*", async ({ request }) => {
+    const url = new URL(request.url);
+    if (
+      url.pathname.startsWith("/api/v1/auth/") ||
+      url.pathname === "/api/v1/demo/reset"
+    ) {
+      return undefined;
+    }
+
+    const chaos = getChaosSettings();
+    if (chaos.latencyMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, chaos.latencyMs));
+    }
+    if (!chaos.injectedStatus) return undefined;
+
+    if (chaos.injectedStatus === 429) {
+      return fail(
+        request,
+        429,
+        "RATE_LIMIT_EXCEEDED",
+        "The sandbox rate limit was triggered by the Chaos Simulator.",
+        undefined,
+        { "retry-after": "30" },
+      );
+    }
+    if (chaos.injectedStatus === 503) {
+      return fail(
+        request,
+        503,
+        "SERVICE_UNAVAILABLE",
+        "The sandbox dependency outage was triggered by the Chaos Simulator.",
+      );
+    }
+    return fail(
+      request,
+      500,
+      "INTERNAL_SERVER_ERROR",
+      "The sandbox server error was triggered by the Chaos Simulator.",
+    );
+  }),
   http.get("*/health/live", ({ request }) => ok(request, { status: "ok" })),
   http.get("*/health/ready", ({ request }) =>
     ok(request, {
@@ -1000,6 +1045,7 @@ export const handlers = [
       0,
     );
     const reset = createSeedDatabase();
+    reset.session = current.session;
     reset.taskCodeSequence = Math.max(114, sequenceFromTasks, sequenceFromActivity);
     replaceDatabase(reset);
     return ok(request, reset);
@@ -1008,7 +1054,7 @@ export const handlers = [
     const body = await parseJson<{ email?: string; password?: string }>(request);
     const database = getDatabase();
     const user = database.users.find((item) => item.email === body.email);
-    if (!user || body.password !== mockDemoPassword) {
+    if (!user || !body.password || !(await matchesPassword(user.id, body.password))) {
       return fail(request, 401, "AUTH_UNAUTHORIZED", "Invalid email or password.");
     }
     const token = `mock-${user.role.toLowerCase()}-${crypto.randomUUID()}`;
@@ -1038,17 +1084,22 @@ export const handlers = [
     return native(request, { success: true });
   }),
   http.post("*/api/v1/auth/sign-up/email", async ({ request }) => {
-    const body = await parseJson<{ name?: string; email?: string }>(request);
+    const body = await parseJson<{ name?: string; email?: string; password?: string }>(request);
     if (!body.name?.trim() || !body.email?.includes("@")) {
       return fail(request, 400, "VALIDATION_ERROR", "Provide a name and valid email address.");
     }
     if (getDatabase().users.some((item) => item.email === body.email)) {
       return fail(request, 400, "VALIDATION_ERROR", "Email address is already registered.");
     }
+    if (!body.password || body.password.length < 8) {
+      return fail(request, 400, "VALIDATION_ERROR", "Use at least 8 characters.");
+    }
+    const id = crypto.randomUUID();
+    await savePassword(id, body.password);
     let created: User | undefined;
     updateDatabase((database) => {
       created = {
-        id: crypto.randomUUID(),
+        id,
         name: body.name!.trim(),
         email: body.email!,
         role: "VIEWER" as UserRole,

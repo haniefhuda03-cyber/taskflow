@@ -9,10 +9,13 @@
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "overrides": {
+    "@hey-api/shared": { "cross-spawn": "7.1.2" },
+    "@hey-api/json-schema-ref-parser": { "js-yaml": "4.3.3" },
     "effect": "3.22.1",
     "semver": "7.8.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "typescript": "5.9.3"
   }
 }

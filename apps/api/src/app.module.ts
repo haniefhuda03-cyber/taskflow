@@ -18,12 +18,13 @@ import {
 } from '@nestjs-redis/throttler-storage';
 import { RedisThrottlerGuard } from './common/redis-throttler.guard.js';
 import { RedisService } from './redis/redis.service.js';
-import { requestLogFields } from './http/request-log-fields.js';
+import { requestLogFields, safeLogPath } from './http/request-log-fields.js';
 
 @Module({
   imports: [
     LoggerModule.forRoot({
       pinoHttp: {
+        serializers: { req: (r) => ({id:r.id,method:r.method,url:safeLogPath(r.url)}),res:(r)=>({statusCode:r.statusCode}) },
         redact: {
           paths: [
             'req.headers.authorization',
@@ -48,7 +49,6 @@ import { requestLogFields } from './http/request-log-fields.js';
         },
         customProps: (request) => ({
           requestId:
-            request.headers['x-request-id'] ??
             request.id,
         }),
         customSuccessObject: (request, response, value) => ({
@@ -83,7 +83,7 @@ import { requestLogFields } from './http/request-log-fields.js';
       useFactory: (prisma: PrismaService) => ({
         auth: createAuth(prisma),
         bodyParser: {
-          json: { enabled: true, limit: '1mb' },
+          json: { enabled: true, limit: '7mb' },
           urlencoded: { enabled: true, extended: true, limit: '1mb' },
         },
       }),

@@ -51,6 +51,14 @@ model User {
   role          UserRole          @default(MEMBER)
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
+  timeZone      String?           @map("time_zone")
+  memberships   Membership[]
+  personalTasks PersonalTask[]
+  journals      Logbook[]
+  notifications Notification[]
+  preferences   Preference[]
+  devices       PushDevice[]
+  tickets       BugReport[]
   sessions      Session[]
   accounts      Account[]
   ownedTasks    Task[]            @relation("TaskOwner")
@@ -68,7 +76,7 @@ model Session {
   updatedAt DateTime @updatedAt @map("updated_at")
   ipAddress String?  @map("ip_address")
   userAgent String?  @map("user_agent")
-  userId    String   @db.Uuid @map("user_id")
+  userId    String   @map("user_id") @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -79,7 +87,7 @@ model Account {
   id                    String    @id @default(uuid()) @db.Uuid
   accountId             String    @map("account_id")
   providerId            String    @map("provider_id")
-  userId                String    @db.Uuid @map("user_id")
+  userId                String    @map("user_id") @db.Uuid
   accessToken           String?   @map("access_token")
   refreshToken          String?   @map("refresh_token")
   idToken               String?   @map("id_token")
@@ -109,43 +117,53 @@ model Verification {
 }
 
 model Sprint {
-  id                  String       @id @default(uuid()) @db.Uuid
-  name                String
-  goal                String?
-  status              SprintStatus @default(PLANNED)
-  wipLimitInProgress  Int          @default(3) @map("wip_limit_in_progress")
-  startDate           DateTime     @map("start_date")
-  endDate             DateTime     @map("end_date")
-  createdAt           DateTime     @default(now()) @map("created_at")
-  updatedAt           DateTime     @updatedAt @map("updated_at")
-  tasks               Task[]
+  workspaceId        String       @default(dbgenerated("taskflow_scope()")) @map("workspace_id") @db.Uuid
+  workspace          Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id                 String       @id @default(uuid()) @db.Uuid
+  name               String
+  goal               String?
+  status             SprintStatus @default(PLANNED)
+  archivedAt         DateTime?    @map("archived_at")
+  wipLimitInProgress Int          @default(3) @map("wip_limit_in_progress")
+  startDate          DateTime     @map("start_date")
+  endDate            DateTime     @map("end_date")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  tasks              Task[] @relation("SprintTasks")
+  scopedTasks        Task[] @relation("WorkspaceSprintTasks")
 
+  @@unique([workspaceId, id])
   @@map("sprints")
 }
 
 model Task {
-  id              String           @id @default(uuid()) @db.Uuid
-  code            String           @unique
-  title           String
-  descriptionMd   String?          @map("description_md")
-  status          TaskStatus       @default(BACKLOG)
-  priority        TaskPriority     @default(MEDIUM)
-  position        Int              @default(0)
-  storyPoints     Int              @default(1) @map("story_points") @db.SmallInt
-  dueDate         DateTime?        @map("due_date")
-  sprintId        String?          @db.Uuid @map("sprint_id")
-  ownerId         String           @db.Uuid @map("owner_id")
-  assigneeId      String?          @db.Uuid @map("assignee_id")
-  deletedAt       DateTime?        @map("deleted_at")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
-  sprint          Sprint?          @relation(fields: [sprintId], references: [id], onDelete: SetNull)
-  owner           User             @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  assignee        User?            @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  subtasks        Subtask[]
-  labels          TaskLabel[]
-  activities      TaskActivityLog[]
+  workspaceId   String            @default(dbgenerated("taskflow_scope()")) @map("workspace_id") @db.Uuid
+  workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id            String            @id @default(uuid()) @db.Uuid
+  code          String
+  title         String
+  descriptionMd String?           @map("description_md")
+  status        TaskStatus        @default(BACKLOG)
+  priority      TaskPriority      @default(MEDIUM)
+  position      Int               @default(0)
+  storyPoints   Int               @default(1) @map("story_points") @db.SmallInt
+  dueDate       DateTime?         @map("due_date")
+  sprintId      String?           @map("sprint_id") @db.Uuid
+  ownerId       String            @map("owner_id") @db.Uuid
+  assigneeId    String?           @map("assignee_id") @db.Uuid
+  deletedAt     DateTime?         @map("deleted_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  sprint        Sprint?           @relation("SprintTasks", fields: [sprintId], references: [id], onDelete: SetNull)
+  /// PostgreSQL defers this additional tenant integrity check until commit.
+  scopedSprint  Sprint?           @relation("WorkspaceSprintTasks", fields: [workspaceId, sprintId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
+  owner         User              @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  assignee      User?             @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  subtasks      Subtask[]
+  labels        TaskLabel[]
+  activities    TaskActivityLog[]
 
+  @@unique([workspaceId, code])
   @@index([sprintId, status, position])
   @@index([assigneeId, status])
   @@index([ownerId, status])
@@ -155,7 +173,7 @@ model Task {
 
 model Subtask {
   id          String   @id @default(uuid()) @db.Uuid
-  taskId      String   @db.Uuid @map("task_id")
+  taskId      String   @map("task_id") @db.Uuid
   title       String
   isCompleted Boolean  @default(false) @map("is_completed")
   position    Int      @default(0)
@@ -168,18 +186,20 @@ model Subtask {
 }
 
 model Label {
-  id        String      @id @default(uuid()) @db.Uuid
-  name      String
-  colorHex  String      @map("color_hex") @db.VarChar(7)
-  createdAt DateTime    @default(now()) @map("created_at")
-  tasks     TaskLabel[]
+  workspaceId String      @default(dbgenerated("taskflow_scope()")) @map("workspace_id") @db.Uuid
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id          String      @id @default(uuid()) @db.Uuid
+  name        String
+  colorHex    String      @map("color_hex") @db.VarChar(7)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  tasks       TaskLabel[]
 
   @@map("labels")
 }
 
 model TaskLabel {
-  taskId     String   @db.Uuid @map("task_id")
-  labelId    String   @db.Uuid @map("label_id")
+  taskId     String   @map("task_id") @db.Uuid
+  labelId    String   @map("label_id") @db.Uuid
   assignedAt DateTime @default(now()) @map("assigned_at")
   task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   label      Label    @relation(fields: [labelId], references: [id], onDelete: Cascade)
@@ -189,21 +209,182 @@ model TaskLabel {
 }
 
 model TaskActivityLog {
-  id                 String   @id @default(uuid()) @db.Uuid
-  taskId             String?  @db.Uuid @map("task_id")
-  taskCodeSnapshot   String   @map("task_code_snapshot")
-  taskTitleSnapshot  String   @map("task_title_snapshot")
-  actorId            String?  @db.Uuid @map("actor_id")
-  actorNameSnapshot  String   @map("actor_name_snapshot")
-  action             String
-  beforeJson         Json?    @map("before_json") @db.JsonB
-  afterJson          Json?    @map("after_json") @db.JsonB
-  requestId          String?  @map("request_id")
-  createdAt          DateTime @default(now()) @map("created_at")
-  task               Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  actor              User?    @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+  workspaceId       String    @default(dbgenerated("taskflow_scope()")) @map("workspace_id") @db.Uuid
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid()) @db.Uuid
+  taskId            String?   @map("task_id") @db.Uuid
+  taskCodeSnapshot  String    @map("task_code_snapshot")
+  taskTitleSnapshot String    @map("task_title_snapshot")
+  actorId           String?   @map("actor_id") @db.Uuid
+  actorNameSnapshot String    @map("actor_name_snapshot")
+  action            String
+  beforeJson        Json?     @map("before_json") @db.JsonB
+  afterJson         Json?     @map("after_json") @db.JsonB
+  requestId         String?   @map("request_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  task              Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor             User?     @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([taskId, createdAt(sort: Desc)])
   @@index([taskCodeSnapshot, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)], map: "idx_activity_logs_created_desc")
   @@map("task_activity_logs")
+}
+
+model Workspace {
+  id            String            @id @default(uuid()) @db.Uuid
+  name          String
+  description   String            @default("")
+  image         String?
+  timeZone      String            @map("time_zone")
+  codeHash      String?           @unique @map("code_hash")
+  codeEnabled   Boolean           @default(false) @map("code_enabled")
+  counter       Int               @default(100)
+  createdAt     DateTime          @default(now()) @map("created_at")
+  memberships   Membership[]
+  invitations   Invitation[]
+  tasks         Task[]
+  sprints       Sprint[]
+  labels        Label[]
+  logs          TaskActivityLog[]
+  journals      Logbook[]
+  notifications Notification[]
+
+  @@map("workspaces")
+}
+
+model Membership {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  role        UserRole  @default(VIEWER)
+  suspended   Boolean   @default(false)
+  joinedAt    DateTime  @default(now()) @map("joined_at")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Invitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email       String
+  role        UserRole
+  digest      String    @unique
+  expiresAt   DateTime  @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@unique([workspaceId, email])
+  @@map("invitations")
+}
+
+model PersonalTask {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String       @default("")
+  category    String       @default("")
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  checklist   Json         @default("[]")
+  dueDate     DateTime?    @map("due_date")
+  remind      Boolean      @default(true)
+  deletedAt   DateTime?    @map("deleted_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([userId, deletedAt, dueDate])
+  @@map("personal_tasks")
+}
+
+model Logbook {
+  id              String     @id @default(uuid()) @db.Uuid
+  userId          String     @map("user_id") @db.Uuid
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId     String?    @map("workspace_id") @db.Uuid
+  workspace       Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  day             String
+  title           String     @default("")
+  accomplishments String
+  blockers        String
+  plans           String
+  notes           String
+  taskIds         String[]   @map("task_ids") @db.Uuid
+  submitted       Boolean    @default(false)
+  version         Int        @default(1)
+  revisions       Json       @default("[]")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  @@unique([userId, workspaceId, day])
+  @@index([workspaceId, day])
+  @@map("logbooks")
+}
+
+model Notification {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId String?    @map("workspace_id") @db.Uuid
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  category    String
+  title       String
+  dedupe      String     @unique
+  read        Boolean    @default(false)
+  dismissed   Boolean    @default(false)
+  pushState   String     @default("pending") @map("push_state")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model Preference {
+  userId   String @map("user_id") @db.Uuid
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope    String
+  settings Json
+
+  @@id([userId, scope])
+  @@map("preferences")
+}
+
+model PushDevice {
+  endpoint String @id
+  userId   String @map("user_id") @db.Uuid
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keys     Json
+
+  @@map("push_devices")
+}
+
+model BugReport {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  details   Json
+  digest    String   @unique
+  state     String   @default("pending")
+  attempts  Int      @default(0)
+  nextAttemptAt DateTime @default(now()) @map("next_attempt_at")
+  providerId String? @map("provider_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([state, nextAttemptAt])
+  @@map("bug_reports")
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorId     String   @map("actor_id") @db.Uuid
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  action      String
+  subject     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("audit_events")
 }

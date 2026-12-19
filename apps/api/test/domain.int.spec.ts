@@ -43,6 +43,10 @@ async function createApp() {
   process.env.REDIS_URL =
     `redis://${redisContainer.getHost()}:${redisContainer.getMappedPort(6379)}`;
   process.env.PORT = '4010';
+  process.env.RESEND_API_KEY = '';
+  process.env.MAIL_FROM = '';
+  process.env.RESEND_TEST_RECIPIENT = '';
+  process.env.NODE_ENV = 'test';
   process.env.CORS_ORIGINS = 'http://localhost:3000';
   process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-32-characters-long';
   process.env.BETTER_AUTH_URL = 'http://localhost:4010';
@@ -574,7 +578,8 @@ test('13. CORS exposes required headers and successful sign-in logs redact auth 
     await redisContainer.stop();
     redisStopped = true;
     const failOpen = await request(app.getHttpServer())
-      .get('/health/live')
+      .get('/api/v1/tasks')
+      .set(authorization(ownerToken))
       .timeout({ response: 5000, deadline: 7000 });
     assert.equal(failOpen.status, 200);
     assert.ok(

@@ -1,0 +1,110 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
+
+test.use({channel:"chrome",baseURL:"http://localhost:3120",viewport:{width:1440,height:900}});
+test("Private planning, keyboard access, linked journals and mobile layout",async({page})=>{
+  test.setTimeout(240000);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const label=(name:string)=>page.getByLabel(name,{exact:true});
+  const shot=async(name:string)=>page.screenshot({path:"reports/live-ui/"+name+".png",animations:"disabled"});
+  const open=async(path:string)=>{
+    await page.goto(path,{waitUntil:"domcontentloaded"});
+    await page.locator("h1").first().waitFor({timeout:25000});
+    await page.locator(".tf-loading").first().waitFor({state:"hidden"});
+    await page.waitForTimeout(320);
+  };
+  const issues:string[]=[];
+  page.on("pageerror",e=>issues.push(e.message));
+  await open("/");
+  await button("Create account").click();
+  await page.getByRole("combobox").first().click();
+  await page.getByRole("option",{name:/^Owner/}).click();
+  await page.locator("input[name=workspace]").fill("Studio Langit");
+  await page.locator("input[name=name]").fill("Ayu Sari");
+  await page.locator("input[name=email]").fill("claire-"+randomUUID()+"@example.invalid");
+  await page.locator("input[name=password]").fill(randomUUID());
+  await button("Create account").click();
+  await expect(page.getByRole("heading",{name:"Hello, Ayu"})).toBeVisible({timeout:20000});
+  await expect(page.getByText("© 2026 TaskFlow™")).toBeVisible();
+  await expect(page.locator(".tf-metrics a").nth(2).locator('svg.lucide-circle-x')).toBeVisible();
+  await shot("release-overview");
+  await page.getByRole("link",{name:"New task"}).click();
+  await label("Task title").fill("Draft improvement proposal");
+  await button("Create task").click();
+  await button("Draft improvement proposal").waitFor();
+  await page.getByRole("combobox",{name:"Sort by"}).click();
+  await page.getByRole("option",{name:"Priority"}).click();
+  await open("/journal");
+  await label("Entry title").fill("Customer feedback");
+  await label("What did you accomplish?").fill("Reviewed the design.");
+  await page.getByRole("checkbox",{name:/Draft improvement/}).click();
+  await expect(page.getByText("Draft saved",{exact:true})).toBeVisible({timeout:10000});
+  await button("Submit entry").click();
+  await button("Update entry").waitFor();
+  await page.reload();
+  await expect(label("Entry title")).toHaveValue("Customer feedback");
+  await expect(page.getByRole("checkbox",{name:/Draft improvement/})).toBeChecked();
+  await shot("release-logbook");
+  await open("/team-logbook");
+  await expect(page.getByText("No tasks yet",{exact:true})).toBeVisible();
+  await expect(page.getByText("Draft improvement proposal")).toHaveCount(0);
+  await open("/board");
+  await button("New Task").click();
+  await page.locator("input[name=title]").fill("Workspace kickoff");
+  await page.getByRole("combobox",{name:/Assign to/}).click();
+  await page.getByRole("option",{name:/Ayu Sari/}).click();
+  await page.locator("input[name=dueDate]").fill("2027-01-02T14:30");
+  await button("Create Task").click();
+  await page.getByText("Workspace kickoff",{exact:true}).first().waitFor();
+  await open("/team-logbook");
+  await label("Entry title").fill("Kickoff notes");
+  await label("What did you accomplish?").fill("Reviewed the project brief.");
+  await page.getByRole("checkbox",{name:/Workspace kickoff/}).click();
+  await button("Submit entry").click();
+  await button("Update entry").waitFor();
+  await page.reload();
+  await expect(page.getByRole("checkbox",{name:/Workspace kickoff/})).toBeChecked();
+  await open("/support");
+  await expect(page.locator(".tf-donate")).toHaveAttribute("href","https://sociabuzz.com/haniefufuda/tribe");
+  await open("/profile");
+  const alignment=await page.locator(".upload").first().evaluate(label=>{
+    const b=label.getBoundingClientRect(), t=label.querySelector("span")!.getBoundingClientRect();
+    return Math.abs((b.top+b.bottom-t.top-t.bottom)/2);
+  });
+  expect(alignment).toBeLessThanOrEqual(1);
+  await button("Accessibility").click();
+  await page.getByRole("switch",{name:"High contrast"}).click();
+  await page.getByRole("switch",{name:"Larger text"}).click();
+  await page.getByRole("switch",{name:"Reduce motion"}).click();
+  await shot("release-accessibility");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-access",/contrast/);
+  await button("Accessibility").click();
+  await button("Reset display").click();
+  await button("Done").click();
+  await button("Toggle theme").click();
+  const measurements=[];
+  const routes=["/","/personal","/journal","/team-logbook","/profile","/members","/inbox","/support","/board","/backlog","/auth","/docs"];
+  for(const path of routes){
+    await open(path);
+    for(const width of [320,375,768,1024,1440,1920]){
+      await page.setViewportSize({width,height:900});
+      await page.waitForTimeout(100);
+      const measure=await page.evaluate(()=>{
+        const root=document.documentElement;
+        const clipped=Array.from(document.querySelectorAll('button,a,label,h1,h2,h3,.tf-pill,th,td')).filter(el=>{
+          const css=getComputedStyle(el);
+          return el.clientWidth>0 && (el.scrollWidth>el.clientWidth+2 && ["hidden","clip"].includes(css.overflowX) || el.scrollHeight>el.clientHeight+2 && ["hidden","clip"].includes(css.overflowY));
+        }).map(el=>el.className);
+        return {overflow:Math.max(0,root.scrollWidth-root.clientWidth),clipped};
+      });
+      measurements.push({path,width,...measure});
+      if(width===375)await shot("release-mobile-"+(path.slice(1)||"home"));
+    }
+  }
+  writeFileSync("reports/live-ui/release-layout.json",JSON.stringify({measurements,alignment,issues},null,2));
+  expect(measurements.filter(r=>r.overflow||r.clipped.length)).toEqual([]);
+  expect(issues).toEqual([]);
+});

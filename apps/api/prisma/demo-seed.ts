@@ -50,6 +50,8 @@ export async function seedCanonicalDemo(
   seed: DemoSeedData,
   passwordHash?: string,
 ): Promise<void> {
+  const workspaceId = '00000000-0000-4000-8000-000000000001';
+  await tx.workspace.upsert({ where: { id: workspaceId }, update: {}, create: { id: workspaceId, name: 'Sandbox', timeZone: 'Asia/Jakarta' } });
   const subtaskIdPrefix = '55555555-5555-4555-8555-55555555';
   const activityIdPrefix = '66666666-6666-4666-8666-66666666';
   const accountIdPrefix = '77777777-7777-4777-8777-77777777';

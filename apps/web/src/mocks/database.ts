@@ -13,6 +13,11 @@ export function getDatabase(): SandboxDatabase {
       const saved = window.localStorage.getItem(siteConfig.sandboxStorageKey);
       if (saved) {
         database = JSON.parse(saved) as SandboxDatabase;
+        // Older snapshots opened with an automatic OWNER session.
+        if (database.session?.token === "mock-owner-session") {
+          database.session = null;
+          persistDatabase();
+        }
         return database;
       }
     } catch (error) {

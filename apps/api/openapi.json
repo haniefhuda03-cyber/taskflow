@@ -3,7 +3,7 @@
   "paths": {
     "/health/live": {
       "get": {
-        "operationId": "HealthController_live",
+        "operationId": "get__health_live_HealthController_live",
         "parameters": [],
         "responses": {
           "200": {
@@ -12,12 +12,13 @@
         },
         "tags": [
           "Health"
-        ]
+        ],
+        "summary": "live"
       }
     },
     "/health/ready": {
       "get": {
-        "operationId": "HealthController_ready",
+        "operationId": "get__health_ready_HealthController_ready",
         "parameters": [],
         "responses": {
           "200": {
@@ -26,12 +27,853 @@
         },
         "tags": [
           "Health"
-        ]
+        ],
+        "summary": "ready"
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "operationId": "get__api_v1_me_notifications_InboxController_inbox",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Read your inbox and preferences"
+      }
+    },
+    "/api/v1/me/notifications/{id}": {
+      "patch": {
+        "operationId": "patch__api_v1_me_notifications_id__InboxController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Mark a notification or all as read"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_me_notifications_id__InboxController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Dismiss a notification"
+      }
+    },
+    "/api/v1/me/preferences": {
+      "patch": {
+        "operationId": "patch__api_v1_me_preferences_InboxController_prefs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Set notification preferences"
+      }
+    },
+    "/api/v1/me/push-subscriptions": {
+      "post": {
+        "operationId": "post__api_v1_me_push_subscriptions_InboxController_subscribe",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Enable push on this device"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_me_push_subscriptions_InboxController_unsubscribe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Remove a push subscription"
+      }
+    },
+    "/api/v1/support/bugs/{id}": {
+      "get": {
+        "operationId": "get__api_v1_support_bugs_id__InboxController_receipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Check the delivery status of your own bug report"
+      }
+    },
+    "/api/v1/support/bugs": {
+      "post": {
+        "operationId": "post__api_v1_support_bugs_InboxController_report",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Submit a bug report"
+      }
+    },
+    "/api/v1/me/photo": {
+      "get": {
+        "operationId": "get__api_v1_me_photo_InboxController_photo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Read an authorized avatar"
+      },
+      "post": {
+        "operationId": "post__api_v1_me_photo_InboxController_setPhoto",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Change or remove an avatar"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/photo": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_photo_InboxController_photo",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Read an authorized avatar"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_photo_InboxController_setPhoto",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Change or remove an avatar"
+      }
+    },
+    "/api/v1/me/tasks": {
+      "get": {
+        "operationId": "get__api_v1_me_tasks_PersonalController_tasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "List your private tasks"
+      },
+      "post": {
+        "operationId": "post__api_v1_me_tasks_PersonalController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Create a private task"
+      }
+    },
+    "/api/v1/me/tasks/{id}": {
+      "patch": {
+        "operationId": "patch__api_v1_me_tasks_id__PersonalController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Edit, complete or restore a private task"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_me_tasks_id__PersonalController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Move a task to trash or delete permanently"
+      }
+    },
+    "/api/v1/me/logbook-tasks": {
+      "get": {
+        "operationId": "get__api_v1_me_logbook_tasks_PersonalController_choices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Find tasks available for this logbook"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/logbook-tasks": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_logbook_tasks_PersonalController_choices",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Find tasks available for this logbook"
+      }
+    },
+    "/api/v1/me/logbooks": {
+      "get": {
+        "operationId": "get__api_v1_me_logbooks_PersonalController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Read daily entries available to you"
+      },
+      "post": {
+        "operationId": "post__api_v1_me_logbooks_PersonalController_save",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Save a draft or submit your daily logbook"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/logbooks": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_logbooks_PersonalController_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Read daily entries available to you"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_logbooks_PersonalController_save",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Save a draft or submit your daily logbook"
+      }
+    },
+    "/api/v1/me/logbooks/{id}": {
+      "delete": {
+        "operationId": "delete__api_v1_me_logbooks_id__PersonalController_deleteEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Delete your logbook entry"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/logbooks/{id}": {
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_logbooks_id__PersonalController_deleteEntry",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Personal"
+        ],
+        "summary": "Delete your logbook entry"
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "get__api_v1_me_WorkspacesController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Read your profile, memberships and server clock"
+      },
+      "patch": {
+        "operationId": "patch__api_v1_me_WorkspacesController_profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Update your name and time zone"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_me_WorkspacesController_close",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Close your account after password confirmation"
+      }
+    },
+    "/api/v1/workspaces": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_WorkspacesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "List your active workspaces"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_WorkspacesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Create a workspace as owner"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}": {
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId__WorkspacesController_update",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Edit workspace identity"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId__WorkspacesController_remove",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Delete an owned workspace"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/join-code": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_join_code_WorkspacesController_code",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Enable, disable or rotate a shared join code"
+      }
+    },
+    "/api/v1/workspaces/join": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_join_WorkspacesController_join",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Redeem an invitation or join code"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/members": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_members_WorkspacesController_members",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "List workspace members"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/members/{id}": {
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId_members_id__WorkspacesController_change",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Manage access and roles"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_members_id__WorkspacesController_leave",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Leave or remove a member"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/invitations": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_invitations_WorkspacesController_invites",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "List pending invitations"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_invitations_WorkspacesController_invite",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Invite by email or initiate ownership transfer"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/invitations/{id}": {
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_invitations_id__WorkspacesController_revoke",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Revoke an invitation"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/sprints/{id}": {
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_sprints_id__WorkspacesController_archive",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Archive a sprint and move open work to backlog"
+      },
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId_sprints_id__DomainController_updateSprint",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "update sprint"
       }
     },
     "/api/v1/users/me": {
       "get": {
-        "operationId": "DomainController_me",
+        "operationId": "get__api_v1_users_me_DomainController_me",
         "parameters": [],
         "responses": {
           "200": {
@@ -40,12 +882,37 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "me"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/users/me": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_users_me_DomainController_me",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "me"
       }
     },
     "/api/v1/users": {
       "get": {
-        "operationId": "DomainController_users",
+        "operationId": "get__api_v1_users_DomainController_users",
         "parameters": [],
         "responses": {
           "200": {
@@ -54,12 +921,37 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "users"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/users": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_users_DomainController_users",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "users"
       }
     },
     "/api/v1/sprints": {
       "get": {
-        "operationId": "DomainController_sprints",
+        "operationId": "get__api_v1_sprints_DomainController_sprints",
         "parameters": [],
         "responses": {
           "200": {
@@ -68,10 +960,11 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "sprints"
       },
       "post": {
-        "operationId": "DomainController_createSprint",
+        "operationId": "post__api_v1_sprints_DomainController_createSprint",
         "parameters": [],
         "responses": {
           "201": {
@@ -80,13 +973,69 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "create sprint"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/sprints": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_sprints_DomainController_sprints",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "sprints"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_sprints_DomainController_createSprint",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "create sprint"
       }
     },
     "/api/v1/sprints/{id}": {
       "patch": {
-        "operationId": "DomainController_updateSprint",
-        "parameters": [],
+        "operationId": "patch__api_v1_sprints_id__DomainController_updateSprint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -94,13 +1043,23 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "update sprint"
       }
     },
     "/api/v1/sprints/{id}/activate": {
       "post": {
-        "operationId": "DomainController_activateSprint",
-        "parameters": [],
+        "operationId": "post__api_v1_sprints_id_activate_DomainController_activateSprint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": ""
@@ -108,13 +1067,55 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "activate sprint"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/sprints/{id}/activate": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_sprints_id_activate_DomainController_activateSprint",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "activate sprint"
       }
     },
     "/api/v1/sprints/{id}/complete": {
       "post": {
-        "operationId": "DomainController_completeSprint",
-        "parameters": [],
+        "operationId": "post__api_v1_sprints_id_complete_DomainController_completeSprint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": ""
@@ -122,12 +1123,45 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "complete sprint"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/sprints/{id}/complete": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_sprints_id_complete_DomainController_completeSprint",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "complete sprint"
       }
     },
     "/api/v1/labels": {
       "get": {
-        "operationId": "DomainController_labels",
+        "operationId": "get__api_v1_labels_DomainController_labels",
         "parameters": [],
         "responses": {
           "200": {
@@ -136,10 +1170,11 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "labels"
       },
       "post": {
-        "operationId": "DomainController_createLabel",
+        "operationId": "post__api_v1_labels_DomainController_createLabel",
         "parameters": [],
         "responses": {
           "201": {
@@ -148,13 +1183,69 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "create label"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/labels": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_labels_DomainController_labels",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "labels"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_labels_DomainController_createLabel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "create label"
       }
     },
     "/api/v1/labels/{id}": {
       "patch": {
-        "operationId": "DomainController_updateLabel",
-        "parameters": [],
+        "operationId": "patch__api_v1_labels_id__DomainController_updateLabel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -162,11 +1253,21 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "update label"
       },
       "delete": {
-        "operationId": "DomainController_deleteLabel",
-        "parameters": [],
+        "operationId": "delete__api_v1_labels_id__DomainController_deleteLabel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": ""
@@ -174,12 +1275,75 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "delete label"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/labels/{id}": {
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId_labels_id__DomainController_updateLabel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "update label"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_labels_id__DomainController_deleteLabel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "delete label"
       }
     },
     "/api/v1/tasks": {
       "get": {
-        "operationId": "DomainController_tasks",
+        "operationId": "get__api_v1_tasks_DomainController_tasks",
         "parameters": [],
         "responses": {
           "200": {
@@ -188,10 +1352,11 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "tasks"
       },
       "post": {
-        "operationId": "DomainController_createTask",
+        "operationId": "post__api_v1_tasks_DomainController_createTask",
         "parameters": [],
         "responses": {
           "201": {
@@ -200,13 +1365,69 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "create task"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_tasks_DomainController_tasks",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "tasks"
+      },
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_tasks_DomainController_createTask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "create task"
       }
     },
     "/api/v1/tasks/{id}": {
       "get": {
-        "operationId": "DomainController_taskDetail",
-        "parameters": [],
+        "operationId": "get__api_v1_tasks_id__DomainController_taskDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -214,11 +1435,21 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "task detail"
       },
       "patch": {
-        "operationId": "DomainController_updateTask",
-        "parameters": [],
+        "operationId": "patch__api_v1_tasks_id__DomainController_updateTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -226,11 +1457,21 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "update task"
       },
       "delete": {
-        "operationId": "DomainController_deleteTask",
-        "parameters": [],
+        "operationId": "delete__api_v1_tasks_id__DomainController_deleteTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -238,13 +1479,115 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "delete task"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{id}": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_tasks_id__DomainController_taskDetail",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "task detail"
+      },
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId_tasks_id__DomainController_updateTask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "update task"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_tasks_id__DomainController_deleteTask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "delete task"
       }
     },
     "/api/v1/tasks/{id}/status": {
       "patch": {
-        "operationId": "DomainController_updateTaskStatus",
-        "parameters": [],
+        "operationId": "patch__api_v1_tasks_id_status_DomainController_updateTaskStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -252,13 +1595,55 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "update task status"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{id}/status": {
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId_tasks_id_status_DomainController_updateTaskStatus",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "update task status"
       }
     },
     "/api/v1/tasks/{id}/restore": {
       "post": {
-        "operationId": "DomainController_restoreTask",
-        "parameters": [],
+        "operationId": "post__api_v1_tasks_id_restore_DomainController_restoreTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -266,13 +1651,63 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "restore task"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{id}/restore": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_tasks_id_restore_DomainController_restoreTask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "restore task"
       }
     },
     "/api/v1/tasks/{taskId}/labels/{labelId}": {
       "post": {
-        "operationId": "DomainController_attachLabel",
-        "parameters": [],
+        "operationId": "post__api_v1_tasks_taskId_labels_labelId__DomainController_attachLabel",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "labelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -280,11 +1715,29 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "attach label"
       },
       "delete": {
-        "operationId": "DomainController_detachLabel",
-        "parameters": [],
+        "operationId": "delete__api_v1_tasks_taskId_labels_labelId__DomainController_detachLabel",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "labelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -292,13 +1745,101 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "detach label"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{taskId}/labels/{labelId}": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_tasks_taskId_labels_labelId__DomainController_attachLabel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "labelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "attach label"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_tasks_taskId_labels_labelId__DomainController_detachLabel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "labelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "detach label"
       }
     },
     "/api/v1/tasks/{taskId}/subtasks": {
       "post": {
-        "operationId": "DomainController_createSubtask",
-        "parameters": [],
+        "operationId": "post__api_v1_tasks_taskId_subtasks_DomainController_createSubtask",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": ""
@@ -306,13 +1847,63 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "create subtask"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{taskId}/subtasks": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_tasks_taskId_subtasks_DomainController_createSubtask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "create subtask"
       }
     },
     "/api/v1/tasks/{taskId}/subtasks/{subId}": {
       "patch": {
-        "operationId": "DomainController_updateSubtask",
-        "parameters": [],
+        "operationId": "patch__api_v1_tasks_taskId_subtasks_subId__DomainController_updateSubtask",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -320,11 +1911,29 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "update subtask"
       },
       "delete": {
-        "operationId": "DomainController_deleteSubtask",
-        "parameters": [],
+        "operationId": "delete__api_v1_tasks_taskId_subtasks_subId__DomainController_deleteSubtask",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": ""
@@ -332,13 +1941,101 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "delete subtask"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{taskId}/subtasks/{subId}": {
+      "patch": {
+        "operationId": "patch__api_v1_workspaces_workspaceId_tasks_taskId_subtasks_subId__DomainController_updateSubtask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "update subtask"
+      },
+      "delete": {
+        "operationId": "delete__api_v1_workspaces_workspaceId_tasks_taskId_subtasks_subId__DomainController_deleteSubtask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "delete subtask"
       }
     },
     "/api/v1/tasks/{id}/activities": {
       "get": {
-        "operationId": "DomainController_taskActivities",
-        "parameters": [],
+        "operationId": "get__api_v1_tasks_id_activities_DomainController_taskActivities",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -346,12 +2043,45 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "task activities"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/tasks/{id}/activities": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_tasks_id_activities_DomainController_taskActivities",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "task activities"
       }
     },
     "/api/v1/activities": {
       "get": {
-        "operationId": "DomainController_activities",
+        "operationId": "get__api_v1_activities_DomainController_activities",
         "parameters": [],
         "responses": {
           "200": {
@@ -360,12 +2090,37 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "activities"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/activities": {
+      "get": {
+        "operationId": "get__api_v1_workspaces_workspaceId_activities_DomainController_activities",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "activities"
       }
     },
     "/api/v1/demo/reset": {
       "post": {
-        "operationId": "DomainController_demoReset",
+        "operationId": "post__api_v1_demo_reset_DomainController_demoReset",
         "parameters": [],
         "responses": {
           "200": {
@@ -374,7 +2129,32 @@
         },
         "tags": [
           "Domain"
-        ]
+        ],
+        "summary": "demo reset"
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/demo/reset": {
+      "post": {
+        "operationId": "post__api_v1_workspaces_workspaceId_demo_reset_DomainController_demoReset",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Domain"
+        ],
+        "summary": "demo reset"
       }
     },
     "/api/v1/auth/sign-up/email": {
@@ -417,12 +2197,118 @@
           }
         }
       }
+    },
+    "/api/v1/auth/send-verification-email": {
+      "post": {
+        "summary": "Request an email verification link",
+        "responses": {
+          "200": {
+            "description": "Native Better Auth response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "summary": "Update your password",
+        "responses": {
+          "200": {
+            "description": "Native Better Auth response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/request-password-reset": {
+      "post": {
+        "summary": "Request a password reset link",
+        "responses": {
+          "200": {
+            "description": "Native Better Auth response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "summary": "Reset a password with a one-time token",
+        "responses": {
+          "200": {
+            "description": "Native Better Auth response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/change-email": {
+      "post": {
+        "summary": "Request an email change",
+        "responses": {
+          "200": {
+            "description": "Native Better Auth response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/revoke-other-sessions": {
+      "post": {
+        "summary": "Sign out other devices",
+        "responses": {
+          "200": {
+            "description": "Native Better Auth response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "get": {
+        "summary": "Confirm an email address from a one-time link",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmation"
+          },
+          "302": {
+            "description": "Continue in TaskFlow"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password/{token}": {
+      "get": {
+        "summary": "Validate a password reset link and redirect to the app",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmation"
+          },
+          "302": {
+            "description": "Continue in TaskFlow"
+          }
+        }
+      }
     }
   },
   "info": {
     "title": "TaskFlow API Studio",
-    "description": "RESTful To-Do and Agile/Scrum Board API",
-    "version": "1.3.0",
+    "description": "Private tasks, logbooks, reminders and workspace-scoped Scrum. Unscoped board routes require a single active membership.",
+    "version": "2.0.0",
     "contact": {}
   },
   "tags": [],

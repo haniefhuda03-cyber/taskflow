@@ -9,3 +9,17 @@ apps/api/src/generated/
 .env
 .env.*
 !.env.example
+
+# Generated local QA reports, release archives and hosting account settings
+/reports/
+.netlify/
+.vercel/
+.playwright-mcp/
+/test-results/
+/playwright-report/
+*.dump
+*.bak
+*.pem
+*.key
+*.har
+*.log

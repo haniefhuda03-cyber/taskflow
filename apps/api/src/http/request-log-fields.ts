@@ -1,5 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+// Password-reset links carry a one-use secret in the path, not just the query.
+export function safeLogPath(url?: string): string {
+  return (url ?? '/').split('?')[0].replace(/(\/reset-password\/)[^/]+/i, '$1[REDACTED]');
+}
+
 type RequestWithIdentity = IncomingMessage & {
   id?: string | number;
   user?: { id?: unknown };
@@ -24,7 +29,7 @@ export function requestLogFields(
       ? requestId
       : null,
     method: identifiedRequest.method ?? 'UNKNOWN',
-    path: identifiedRequest.url ?? '/',
+    path: safeLogPath(identifiedRequest.url),
     statusCode: response.statusCode,
     latencyMs: typeof latencyMs === 'number' ? latencyMs : null,
     userId: typeof identifiedRequest.user?.id === 'string'

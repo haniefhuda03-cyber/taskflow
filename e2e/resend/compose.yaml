@@ -1,0 +1,19 @@
+# Only for the isolated taskflow-e2e stack. The API cannot address Resend with this fake key.
+services:
+  mailbox:
+    image: node:22-slim
+    command: ["node","/mailbox.mjs"]
+    volumes:
+      - ./e2e/resend/mailbox.mjs:/mailbox.mjs:ro
+    ports:
+      - "127.0.0.1:3121:3121"
+    user: node
+    read_only: true
+  api:
+    depends_on:
+      mailbox: {condition: service_started}
+    environment:
+      RESEND_API_KEY: re_localTestOnlyNeverUse
+      RESEND_BASE_URL: http://mailbox:3121
+      MAIL_FROM: test@example.invalid
+      RESEND_TEST_RECIPIENT: ""

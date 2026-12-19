@@ -4,7 +4,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { pinoHttp } from 'pino-http';
 import type { DestinationStream } from 'pino';
 import { env } from '../config/env.js';
-import { requestLogFields } from './request-log-fields.js';
+import { requestLogFields, safeLogPath } from './request-log-fields.js';
 
 export function configureHttpApp(
   app: INestApplication,
@@ -15,6 +15,15 @@ export function configureHttpApp(
     expressApp.set('trust proxy', env.trustProxy === 'true' ? true : env.trustProxy);
   }
   expressApp.use((request: Request, _response: Response, next: NextFunction) => {
+    if (request.path.startsWith('/api/')) {
+      _response.set('Cache-Control', 'private, no-store');
+      _response.set('Referrer-Policy', 'no-referrer');
+      _response.set('X-Robots-Tag', 'noindex, nofollow');
+    }
+    if (!['GET','OPTIONS','HEAD'].includes(request.method) && request.headers.origin && !env.corsOrigins.includes(request.headers.origin)) {
+      _response.status(403).json({error:{code:'FORBIDDEN_RESOURCE',message:'Untrusted origin.'}});
+      return;
+    }
     request.headers['x-forwarded-for'] = request.ip ?? request.socket.remoteAddress ?? '';
     next();
   });
@@ -22,6 +31,15 @@ export function configureHttpApp(
     '/api/v1/auth',
     pinoHttp<Request, Response>(
       {
+        serializers: {
+          req: (r) => ({id:r.id,method:r.method,url:safeLogPath(r.url)}),
+          res: (r) => ({
+            statusCode:r.statusCode,
+            headers: Object.fromEntries(['set-cookie','set-auth-token']
+              .filter(key => r.headers?.[key] !== undefined || r.raw?.hasHeader?.(key))
+              .map(key => [key,'[REDACTED]'])),
+          }),
+        },
         redact: {
           paths: [
             'req.headers.authorization',
@@ -47,7 +65,7 @@ export function configureHttpApp(
         customProps: (request) => ({
           requestId: request.id,
           method: request.method,
-          path: request.originalUrl,
+          path: safeLogPath(request.originalUrl),
         }),
         customSuccessObject: (request, response, value) => ({
           ...value,

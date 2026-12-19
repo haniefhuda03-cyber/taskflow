@@ -1,22 +1,32 @@
 "use client";
 
+import { Choice } from "@/features/product/choice";
+import {AccessibilityMenu} from "@/features/product/accessibility";
+import { ProductProvider,Skeleton, Failed, problem } from "@/features/product/common";
+import { LiveFrame } from "@/features/product/frame";
+import { Brand, Icon } from "@/components/icon";
+import { Login } from "@/components/login";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { siteConfig } from "@/config/site";
-import { getSession, signInDemoRole, signOut } from "@/lib/api/auth-adapter";
-import { getRecentExchanges, subscribeToExchanges } from "@/lib/api/inspector-events";
+import { clearAuthToken, getSession, signInDemoRole, signOut } from "@/lib/api/auth-adapter";
+import { apiSend } from "@/lib/api/client";
+import { clearExchanges, getRecentExchanges, subscribeToExchanges } from "@/lib/api/inspector-events";
 import type { AuthSession } from "@/lib/api/auth-adapter";
 import type { InspectorExchange, UserRole } from "@/lib/api/types";
 import { InspectorDrawer } from "@/components/inspector-drawer";
+import { ChaosSimulator } from "@/components/chaos-simulator";
+import { CommandPalette } from "@/components/command-palette";
+import { resetChaosSettings } from "@/mocks/chaos";
 
 const navItems = [
-  { href: "/board", label: "Board", glyph: "▦" },
-  { href: "/backlog", label: "Backlog", glyph: "☷" },
-  { href: "/auth", label: "Auth & RBAC", glyph: "◈" },
-  { href: "/docs", label: "Docs & ERD", glyph: "⌘" },
-];
+  { href: "/board", label: "Board", glyph: "board" },
+  { href: "/backlog", label: "Backlog", glyph: "backlog" },
+  { href: "/auth", label: "Account", glyph: "shield" },
+  { href: "/docs", label: "API docs", glyph: "docs" },
+] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -25,15 +35,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [bannerVisible, setBannerVisible] = useState(true);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [architectureOpen, setArchitectureOpen] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [lastExchange, setLastExchange] = useState<InspectorExchange | null>(null);
   const [sessionMessage, setSessionMessage] = useState("");
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const sessionQuery = useQuery({
     queryKey: ["auth", "session"],
     queryFn: async () => (await getSession()).data,
+    refetchInterval: siteConfig.apiMode==="live"?30000:false,
+    refetchOnWindowFocus: siteConfig.apiMode==="live"?"always":false,
     retry: false,
   });
 
@@ -41,8 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     try {
       const saved = window.localStorage.getItem("taskflow_theme");
       if (saved === "dark" || saved === "light") setTheme(saved);
-      const banner = window.localStorage.getItem("taskflow_sandbox_banner_dismissed");
-      setBannerVisible(banner !== "true");
+
     } catch (error) {
       console.warn("Display preferences could not be loaded.", error);
     }
@@ -52,9 +64,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (siteConfig.apiMode !== "live") return;
+    clearAuthToken();
+    const refreshSession = () => {
+      void queryClient.invalidateQueries({ queryKey: ["auth", "session"] });
+    };
+    const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("taskflow.sync");
+    if (channel) channel.onmessage = ({ data }) => {
+      if (data === "session") {
+        clearExchanges();
+        refreshSession();
+      } else if (data === "changed") {
+        void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
+        refreshSession();
+      }
+    };
+    window.addEventListener("taskflow:refresh-session", refreshSession);
+    return () => {
+      channel?.close();
+      window.removeEventListener("taskflow:refresh-session", refreshSession);
+    };
+  }, [queryClient]);
+
+  useEffect(() => {
     const openArchitecture = () => setArchitectureOpen(true);
+    const openInspector = () => setInspectorOpen(true);
     window.addEventListener("taskflow:architecture", openArchitecture);
-    return () => window.removeEventListener("taskflow:architecture", openArchitecture);
+    window.addEventListener("taskflow:inspect", openInspector);
+    return () => {
+      window.removeEventListener("taskflow:architecture", openArchitecture);
+      window.removeEventListener("taskflow:inspect", openInspector);
+    };
   }, []);
 
   useEffect(() => {
@@ -69,17 +109,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const session = sessionQuery.data as AuthSession | null | undefined;
   const user = session?.user ?? null;
-  const boardRoute = pathname === "/" || pathname === "/board" || pathname === "/backlog";
-  const isLocked = boardRoute && !sessionQuery.isLoading && !user;
+
 
   const chooseRole = async (role: UserRole) => {
     setSessionError(null);
     try {
       await signInDemoRole(role);
       await queryClient.invalidateQueries({ queryKey: ["auth", "session"] });
-      setSessionMessage(`Demo session changed to ${role}.`);
+      setSessionMessage(`Signed in as ${role.toLowerCase()}.`);
     } catch (error) {
-      setSessionError(error instanceof Error ? error.message : "Unable to change demo session.");
+      setSessionError(problem(error));
     }
   };
 
@@ -87,57 +126,100 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setSessionError(null);
     try {
       await signOut();
-      queryClient.clear();
-      setSessionMessage("POST /auth/sign-out · 200 OK");
-      router.push("/auth");
+      sessionStorage.removeItem("tf.workspace");
+      resetChaosSettings();
+      clearExchanges();
+      setLastExchange(null);
+      setSessionMessage("");
+      setInspectorOpen(false);
+      setToolsOpen(false);
+      setPaletteOpen(false);
+      setArchitectureOpen(false);
+      queryClient.setQueryData(["auth", "session"], null);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
+      router.replace("/");
     } catch (error) {
-      setSessionError(error instanceof Error ? error.message : "Sign out failed.");
+      setSessionError(problem(error));
     }
   };
 
-  const dismissBanner = () => {
-    setBannerVisible(false);
+
+  const startCreateFlow = (kind: "task" | "sprint" | "label") => {
+    router.push("/board");
+    window.setTimeout(
+      () => window.dispatchEvent(new CustomEvent(`taskflow:create-${kind}`)),
+      pathname === "/board" ? 0 : 160,
+    );
+  };
+
+  const resetDemoSandbox = async () => {
+    if (!user || user.role !== "OWNER") {
+      setSessionError("Only owners can reset the demo workspace.");
+      return;
+    }
+    if (!window.confirm("Reset the demo sandbox to the canonical seed data? Activity snapshots remain part of the seeded history.")) {
+      return;
+    }
     try {
-      window.localStorage.setItem("taskflow_sandbox_banner_dismissed", "true");
+      await apiSend("/demo/reset", "POST");
+      resetChaosSettings();
+      await queryClient.invalidateQueries();
+      setSessionMessage("The demo workspace has been reset.");
+      router.push("/board");
     } catch (error) {
-      console.warn("Sandbox banner preference could not be saved.", error);
+      setSessionError(problem(error));
     }
   };
 
+  const toggleTheme = () => setTheme((current) => current === "dark" ? "light" : "dark");
+  if (sessionQuery.isPending || !preferencesLoaded) {
+    return <main className="tf-boot"><Brand/><Skeleton kind={pathname}/></main>;
+  }
+  if (sessionQuery.error && !session) return <main><Failed layout="screen" error={sessionQuery.error} retry={sessionQuery.refetch}/></main>;
+  const extra=["/personal","/journal","/team-logbook","/members","/profile","/inbox","/support"];
+  if (extra.includes(pathname) && siteConfig.apiMode==="mock") return <main className="tf tf-panel">Sign in to the live app to manage private data.</main>;
+  if (!user || (pathname === "/" && typeof window !== "undefined" && new URLSearchParams(location.search).has("token"))) {
+    if (pathname !== "/" && !extra.includes(pathname) && !navItems.some(({ href }) => href === pathname)) {
+      return <main className="main-canvas">{children}</main>;
+    }
+    return <Login theme={theme} toggleTheme={toggleTheme} />;
+  }
+
+  if(session?.profile) return <ProductProvider key={session.profile.id+(session.selected?.workspace.id??"")} profile={session.profile} selected={session.selected}>
+    <LiveFrame theme={theme} toggleTheme={toggleTheme} create={startCreateFlow}>{children}</LiveFrame>
+  </ProductProvider>;
   return (
     <div className="app-frame">
       <header className="telemetry-bar">
-        <Link className="telemetry-brand" href="/" aria-label="TaskFlow API Studio home">
-          <span className="brand-mark">TF</span>
-          <span className="brand-name">TaskFlow <b>API Studio</b></span>
-        </Link>
+        <div className="brand-area">
+          <button className="telemetry-brand brand-toggle" type="button"
+            aria-controls="sandbox-navigation"
+            aria-label={sidebarCollapsed ? "TaskFlow — Expand sidebar" : "TaskFlow — Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!sidebarCollapsed}
+            onClick={() => setSidebarCollapsed((current) => !current)}>
+            <Brand />
+          </button>
+        </div>
+        <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onToggleInspector={() => setInspectorOpen((current) => !current)}
+            onCreate={startCreateFlow}
+            onResetDemo={() => void resetDemoSandbox()}
+            isOwner={user?.role === "OWNER"}
+          />
         <div className="telemetry-items">
-          <span className={`mode-badge ${siteConfig.apiMode === "mock" ? "mode-mock" : "mode-live"}`}>
-            <span className="online-dot" />
-            {siteConfig.apiMode === "mock" ? "MSW v3 Sandbox" : "Live API"}
-          </span>
-          <span className="telemetry-metric">
-            Rate limit <strong>{lastExchange?.responseHeaders["x-ratelimit-remaining"] ?? "—"}</strong>
-            <span className="muted">/ {lastExchange?.responseHeaders["x-ratelimit-limit"] ?? "100"}</span>
-          </span>
-          <span className="telemetry-metric">
-            Latency <strong>{lastExchange ? `${lastExchange.latencyMs} ms` : "—"}</strong>
-          </span>
-          {user ? (
-            <span className="role-pill">
-              {user.role}
-              <span className="role-user">{user.name}</span>
-            </span>
-          ) : (
-            <span className="role-pill role-guest">NO SESSION</span>
-          )}
+          <AccessibilityMenu/>
           {siteConfig.apiMode === "mock" ? (
             <label className="role-switcher">
               <span className="visually-hidden">Switch sandbox role</span>
-              <select
-                aria-label="Switch sandbox role"
+              <Choice
+                label="Switch sandbox role"
                 value={user?.role ?? ""}
-                onChange={(event) => void chooseRole(event.target.value as UserRole)}
+                onChange={(nextValue) => void chooseRole(nextValue as UserRole)}
               >
                 <option value="" disabled>
                   Switch role
@@ -145,37 +227,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <option value="OWNER">OWNER</option>
                 <option value="MEMBER">MEMBER</option>
                 <option value="VIEWER">VIEWER</option>
-              </select>
+              </Choice>
             </label>
           ) : null}
           <button
             className="icon-button theme-toggle"
-            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+            onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
             title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
           >
-            {theme === "dark" ? "☼" : "☾"}
+            <Icon name={theme === "dark" ? "sun" : "moon"} />
           </button>
-          <button
+          {siteConfig.apiMode === "mock" && <button className="icon-button tools-toggle" aria-expanded={toolsOpen} title="Chaos Simulator"
+            aria-label="Chaos Simulator" onClick={() => setToolsOpen(!toolsOpen)}>
+            <Icon name="sliders" />
+          </button>}
+          <button aria-label="API Inspector"
             className={`inspector-toggle ${inspectorOpen ? "toggle-on" : ""}`}
             onClick={() => setInspectorOpen((current) => !current)}
             aria-expanded={inspectorOpen}
           >
-            <span className="inspector-glyph">◫</span>
+            <Icon name="inspector" />
             Inspector
             {lastExchange ? <span className="request-count">{getRecentExchanges().length}</span> : null}
           </button>
+          <Link className="profile-link" href="/auth" title={user.name + " · " + user.role}>
+            <span className="avatar-initials">{user.name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase()}</span>
+            <span className="profile-text"><strong>{user.name}</strong><span>{user.role}</span></span>
+          </Link>
         </div>
       </header>
       <div className="workspace">
-        <aside className={`sidebar ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
-          <button
-            className="sidebar-collapse icon-button"
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => setSidebarCollapsed((current) => !current)}
-          >
-            {sidebarCollapsed ? "›" : "‹"}
-          </button>
+        <aside id="sandbox-navigation" className={`sidebar ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+          <span className="sidebar-section">Workspace</span>
           <nav className="primary-nav" aria-label="Primary navigation">
             {navItems.map((item) => (
               <Link
@@ -183,28 +267,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={`nav-link ${pathname === item.href || (item.href === "/board" && pathname === "/") ? "nav-active" : ""}`}
                 href={item.href}
                 key={item.href}
-                title={sidebarCollapsed ? item.label : undefined}
+                aria-label={item.label} title={item.label}
               >
-                <span className="nav-glyph" aria-hidden="true">{item.glyph}</span>
+                <span className="nav-glyph" aria-hidden="true"><Icon name={item.glyph} /></span>
                 <span className="nav-label">{item.label}</span>
               </Link>
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <a className="nav-link" href={siteConfig.repositoryUrl} target="_blank" rel="noreferrer">
-              <span className="nav-glyph" aria-hidden="true">⌁</span>
+            <div className="connection-summary">
+              <span className={`mode-badge ${siteConfig.apiMode === "mock" ? "mode-mock" : "mode-live"}`}>
+                <span className="online-dot" />
+                {siteConfig.apiMode === "mock" ? "Sandbox" : "Live API"}
+              </span>
+              {(lastExchange?.responseHeaders["x-ratelimit-remaining"] || lastExchange?.responseHeaders["x-ratelimit-remaining-business"]) && <span className="telemetry-metric">
+                  Requests left <strong>{lastExchange?.responseHeaders["x-ratelimit-remaining"] ?? lastExchange?.responseHeaders["x-ratelimit-remaining-business"] ?? "—"}</strong>
+                  <span className="muted">/ {lastExchange?.responseHeaders["x-ratelimit-limit"] ?? lastExchange?.responseHeaders["x-ratelimit-limit-business"] ?? "—"}</span>
+              </span>}
+              <span className="telemetry-metric">
+                Response time <strong>{lastExchange ? `${lastExchange.latencyMs} ms` : "—"}</strong>
+              </span>
+            </div>
+            {siteConfig.repositoryUrl !== "https://github.com/" && <a className="nav-link" aria-label="Source Code" href={siteConfig.repositoryUrl} target="_blank" rel="noreferrer">
+              <span className="nav-glyph" aria-hidden="true"><Icon name="code" /></span>
               <span className="nav-label">Source Code</span>
-            </a>
+            </a>}
             <button
-              className="nav-link nav-button"
+              className="nav-link nav-button" aria-label="Architecture Notes"
               onClick={() => window.dispatchEvent(new CustomEvent("taskflow:architecture"))}
             >
-              <span className="nav-glyph" aria-hidden="true">◇</span>
+              <span className="nav-glyph" aria-hidden="true"><Icon name="layers" /></span>
               <span className="nav-label">Architecture Notes</span>
             </button>
             {user ? (
-              <button className="nav-link nav-button" onClick={() => void handleSignOut()}>
-                <span className="nav-glyph" aria-hidden="true">↗</span>
+              <button className="nav-link nav-button" aria-label="Sign Out" onClick={() => void handleSignOut()}>
+                <span className="nav-glyph" aria-hidden="true"><Icon name="logout" /></span>
                 <span className="nav-label">Sign Out</span>
               </button>
             ) : null}
@@ -224,51 +321,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button onClick={() => setSessionError(null)} aria-label="Dismiss error">×</button>
             </div>
           ) : null}
-          {pathname === "/" && siteConfig.apiMode === "mock" && bannerVisible && !isLocked ? (
-            <section className="sandbox-banner">
-              <span className="banner-spark">✳</span>
-              <div>
-                <strong>Interactive Sandbox</strong>
-                <span>Powered by MSW v3 · Zero login required</span>
-              </div>
-              <Link href="/docs" className="banner-link">Open API Docs</Link>
-              <button
-                className="banner-link"
-                disabled
-                title="The MSW Chaos Simulator is scheduled for Phase 4."
-              >
-                Try Chaos 500
-              </button>
-              <button className="banner-link" onClick={() => window.dispatchEvent(new CustomEvent("taskflow:architecture"))}>
-                Architecture Notes
-              </button>
-              <button className="banner-dismiss" onClick={dismissBanner} aria-label="Dismiss sandbox banner">
-                ×
-              </button>
-            </section>
-          ) : null}
-          {sessionQuery.isLoading ? (
-            <div className="page-loading">
-              <div className="skeleton-line skeleton-wide" />
-              <div className="skeleton-board">{Array.from({ length: 5 }, (_, index) => <div className="skeleton-column" key={index} />)}</div>
-            </div>
-          ) : isLocked ? (
-            <section className="locked-state">
-              <span className="locked-icon">401</span>
-              <p className="eyebrow">AUTH_UNAUTHORIZED</p>
-              <h1>Session required</h1>
-              <p>Sign in to access the board. The current API returned no active session.</p>
-              {siteConfig.apiMode === "mock" ? (
-                <button className="button button-primary" onClick={() => void chooseRole("OWNER")}>
-                  1-Click Demo Account
-                </button>
-              ) : (
-                <Link className="button button-primary" href="/auth">Sign In</Link>
-              )}
-            </section>
-          ) : (
-            children
-          )}
+          {toolsOpen && <ChaosSimulator onReset={() => void resetDemoSandbox()} canReset={user?.role === "OWNER"} />}
+          {children}
         </main>
       </div>
       <InspectorDrawer
@@ -276,11 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onClose={() => setInspectorOpen(false)}
         theme={theme}
       />
-      {pathname === "/auth" && user ? (
-        <button className="signout-floating" onClick={() => void handleSignOut()}>
-          Sign Out
-        </button>
-      ) : null}
+
       {architectureOpen ? (
         <div className="modal-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setArchitectureOpen(false);

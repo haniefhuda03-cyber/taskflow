@@ -19,3 +19,7 @@ export function subscribeToExchanges(listener: Listener): () => void {
 export function getRecentExchanges(): InspectorExchange[] {
   return [...recent];
 }
+
+export function clearExchanges() {
+  recent.length = 0;
+}
