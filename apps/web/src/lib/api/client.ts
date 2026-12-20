@@ -110,7 +110,8 @@ export async function apiRequest<T>(
       // Focus refetch remains available in browsers without BroadcastChannel.
     }
   }
-  if (response.status === 401 && !path.startsWith("/auth/") && path !== "/me") {
+  const workspaceDenied = response.status === 403 && url.pathname.includes("/workspaces/");
+  if ((response.status === 401 || workspaceDenied) && !path.startsWith("/auth/") && path !== "/me") {
     window.dispatchEvent(new Event("taskflow:refresh-session"));
   }
 

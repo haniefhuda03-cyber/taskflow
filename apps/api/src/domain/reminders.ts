@@ -114,11 +114,12 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
   }
   async scan(now: Date) {
     const soon = new Date(+now + 86400000);
+    const batchSize = 50;
     let cursor: string | undefined;
     for (;;) {
       const users = await this.db.user.findMany({
         orderBy: { id: 'asc' },
-        take: 50,
+        take: batchSize,
         where: { id: { gt: cursor } },
         select: {
           id: true,
@@ -153,8 +154,7 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
       });
       if (!users.length) break;
       cursor = users[users.length - 1].id;
-      for (const user of users) {
-        const userId = user.id;
+      const recipients = users.flatMap((user) => {
         const personal = clock(now, user.timeZone ?? env.serverZone);
         const settings = (scope: string) =>
           (user.preferences.find((p) => p.scope === scope)?.settings ??
@@ -164,7 +164,25 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
           base.enabled === false ||
           (base.quiet !== false && (personal.hour >= 22 || personal.hour < 7))
         )
-          continue;
+          return [];
+        return [{ user, personal, settings, base }];
+      });
+      // Share the read across members, then recheck membership in emit's transaction.
+      const workspaceIds = new Set(recipients.flatMap(({ user }) =>
+        user.memberships.map((membership) => membership.workspaceId),
+      ));
+      const sprints = workspaceIds.size
+        ? await this.db.sprint.findMany({
+            where: {
+              workspaceId: { in: [...workspaceIds] },
+              status: 'ACTIVE',
+              endDate: { gt: now, lte: soon },
+            },
+            select: { id: true, workspaceId: true, name: true, endDate: true },
+          })
+        : [];
+      for (const { user, personal, settings, base } of recipients) {
+        const userId = user.id;
         const pending = new Set<string>();
         const emit = async (
           workspaceId: string | null,
@@ -255,13 +273,7 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
                 dueWindow(task.dueDate, now) +
                 '.',
             );
-          for (const sprint of await this.db.sprint.findMany({
-            where: {
-              workspaceId,
-              status: 'ACTIVE',
-              endDate: { gt: now, lte: soon },
-            },
-          }))
+          for (const sprint of sprints.filter((s) => s.workspaceId === workspaceId))
             await emit(
               workspaceId,
               'sprint',
@@ -322,6 +334,7 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
             });
         }
       }
+      if (users.length < batchSize) break;
     }
   }
 }

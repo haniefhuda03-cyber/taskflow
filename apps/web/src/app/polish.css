@@ -352,17 +352,6 @@ body {
   flex: none;
   min-width: 36px;
 }
-.login-side .tf-access,
-.telemetry-items .tf-access {
-  width: 40px;
-  color: var(--text-secondary);
-  background: var(--surface);
-  border-radius: 12px;
-}
-.login-side .tf-access {
-  margin-left: auto;
-  margin-right: 8px;
-}
 .tf-calendar button {
   white-space: normal;
   overflow: visible;
@@ -413,7 +402,7 @@ body {
 .tf-main .task-label {
   display: inline-flex;
 }
-.tf .tf-panel > details,
+.tf .tf-panel > .tf-disclosure,
 .tf .tf-panel > form,
 .tf-dialog fieldset {
   min-width: 0;
@@ -491,7 +480,6 @@ body {
     textarea,
     input,
     label,
-    summary,
     .nav-label,
     .tf-check,
     .operation-detail span,

@@ -320,14 +320,10 @@ h1, h2, h3, p { margin-top: 0; }
   font-weight: 600;
   transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
 }
-.button:active:not(:disabled) { transform: translateY(1px); }
 .button:disabled { cursor: not-allowed; opacity: 1; color: var(--text-muted); background: var(--surface); border-color: transparent; }
 .button-primary { color: #052e22; border-color: var(--accent); background: var(--accent); }
-.button-primary:hover:not(:disabled) { border-color: var(--accent-strong); background: var(--accent-strong); color: white; }
 .button-secondary { color: var(--text-secondary); background: var(--surface); }
-.button-secondary:hover:not(:disabled) { color: var(--text); border-color: var(--border-hover); background: var(--elevated); }
 .button-danger { color: white; border-color: var(--danger); background: var(--danger); }
-.button-danger:hover { filter: brightness(0.94); }
 
 .sandbox-banner {
   min-height: 46px;
@@ -1078,9 +1074,6 @@ kbd {
 .button-primary { color: #052e22; }
 :root[data-theme="light"] .brand-mark { color: #fff; }
 :root[data-theme="light"] .button-primary { color: #fff; }
-.button-primary:hover:not(:disabled) { color: #052e22; background: var(--accent); border-color: var(--accent); }
-:root[data-theme="light"] .button-primary:hover:not(:disabled) { color: #fff; background: var(--accent-strong); border-color: var(--accent-strong); }
-.button-primary:hover:not(:disabled) { box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 24%, transparent); }
 :root .button:disabled { color: var(--text-muted); background: var(--surface); }
 .toolbar-actions { gap: 10px; }
 .view-tabs {

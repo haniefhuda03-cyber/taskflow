@@ -161,7 +161,8 @@ try{
  console.log("PASS failed email retained and marked for retry");
  step="worker";
  await until(async()=> (await get(owner,"/support/bugs/"+id)).state==="sent",145000);
- await page.getByText(/Accepted by the email provider/).waitFor({timeout:21000});
+ // Allow one automatic two-minute receipt check after delivery.
+ await page.getByText(/Accepted by the email provider/).waitFor({timeout:130000});
  const delivered=(await mailbox()).filter(m=>m.key===id);
  assert.equal(delivered.length,1);
  assert.equal(delivered[0].attachments,1);

@@ -188,7 +188,7 @@ export class PersonalController {
         orderBy: { day: 'desc' },
       });
       const linkedIds = [...new Set(entries.flatMap((entry) => entry.taskIds))];
-      const linked = workspaceId
+      const linked = !linkedIds.length ? [] : workspaceId
         ? await tx.task.findMany({
             where: { workspaceId, id: { in: linkedIds }, deletedAt: null },
             select: { id: true, title: true, code: true },

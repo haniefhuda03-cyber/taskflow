@@ -171,7 +171,7 @@ export default function AuthPage() {
         <div className="probe-actions">
           <button className="button button-secondary" onClick={() => void tryEditTask()}>Try Edit TSK-102</button>
           <button
-            className="button button-secondary"
+            className="button button-secondary red"
             disabled={isOwner}
             title={isOwner ? "Authorized as OWNER — switch to MEMBER/VIEWER to trigger 403" : undefined}
             aria-describedby={isOwner ? "owner-probe-warning" : undefined}
@@ -180,7 +180,7 @@ export default function AuthPage() {
             Try Delete TSK-103
           </button>
           <button
-            className="button button-secondary"
+            className="button button-secondary red"
             disabled={isOwner}
             title={isOwner ? "Authorized as OWNER — switch to MEMBER/VIEWER to trigger 403" : undefined}
             aria-describedby={isOwner ? "owner-probe-warning" : undefined}

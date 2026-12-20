@@ -136,15 +136,8 @@
   min-height: 40px;
   line-height: 1.4;
 }
-.tf-rail a:hover,
-.tf-rail button:hover,
-.tf-bar button:hover,
-.tf-tools > a:hover {
-  background: var(--surface);
-  color: var(--text);
-}
 .tf-rail a[aria-current],
-.tf-bar button[aria-expanded="true"] {
+.tf-tools > button[aria-expanded="true"] {
   color: var(--accent-ink);
   background: var(--tint);
   font-weight: 650;
@@ -164,10 +157,9 @@
   color: var(--text);
 }
 .tf-workspaces { min-width: 0; }
-summary.tf-switch { cursor: pointer; list-style: none; }
-summary.tf-switch::-webkit-details-marker { display: none; }
-summary.tf-switch:hover, .tf-workspaces[open] summary { background: var(--tint); }
-.tf-workspaces[open] summary svg { transform: rotate(180deg); }
+button.tf-switch { cursor: pointer; }
+button.tf-switch[aria-expanded="true"] { background: var(--tint); }
+button.tf-switch[aria-expanded="true"] svg { transform: rotate(180deg); }
 .tf-workspace-name {
   flex: 1;
   min-width: 0;
@@ -181,7 +173,7 @@ summary.tf-switch:hover, .tf-workspaces[open] summary { background: var(--tint);
   height: 29px;
   background-color: var(--card);
 }
-.tf-workspace-options {
+.tf-workspace-options:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
@@ -370,20 +362,11 @@ summary.tf-switch:hover, .tf-workspaces[open] summary { background: var(--tint);
   color: var(--text);
   border-radius: 11px;
   cursor: pointer;
-  transition: background-color 0.15s;
   max-width: 100%;
   white-space: normal;
 }
 .tf button:has(> svg:only-child) {
   padding: 8px 10px;
-}
-.tf button:not(.line,.plain,.tf-choice):enabled:hover,
-.tf .upload:hover {
-  background-color: color-mix(in srgb, var(--text) 6%, var(--surface));
-}
-.tf button:is(.primary,.destructive):enabled:hover,
-.tf a.primary:hover {
-  filter: brightness(0.94);
 }
 .tf .primary,
 .tf button.primary {
@@ -480,13 +463,6 @@ summary.tf-switch:hover, .tf-workspaces[open] summary { background: var(--tint);
 .tf input::placeholder,
 .tf textarea::placeholder {
   color: var(--text-muted);
-}
-.tf details summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.tf details[open] summary {
-  margin-bottom: 16px;
 }
 .tf-tabs {
   background: var(--surface);

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Check, Trash2, LifeBuoy, ImagePlus, X } from "lucide-react";
 import {
+  Disclosure,
   Heading,
   useProduct,
   useData,
@@ -153,6 +154,7 @@ export function ProfilePage() {
               <button disabled={pending}>Change password</button>
             </form>
             <button
+              className="red"
               onClick={async () => {
                 if (
                   await confirm(
@@ -172,8 +174,7 @@ export function ProfilePage() {
               Sign out other devices
             </button>
           </section>
-          <details className="tf-panel">
-            <summary>Delete my account</summary>
+          <Disclosure title="Delete my account" deletionWarning="Permanently remove your personal tasks, logbooks and memberships.">
             <p>Transfer or delete owned workspaces first.</p>
             <form
               onSubmit={async (e) => {
@@ -202,7 +203,7 @@ export function ProfilePage() {
                 Delete account
               </button>
             </form>
-          </details>
+          </Disclosure>
         </div>
       </div>
     </div>
@@ -237,7 +238,8 @@ export function Inbox() {
   const { run, pending } = useAction();
   const [filter, setFilter] = useState("All");
   const [scope, setScope] = useState("all");
-  const query = useData<Feed>("/me/notifications", 45000);
+  // The frame owns the timer. Opening this page also refreshes stale inbox data.
+  const query = useData<Feed>("/me/notifications");
   if (query.isPending) return <Skeleton />;
   if (query.error) return <Failed error={query.error} retry={query.refetch} />;
   const current =
@@ -357,6 +359,7 @@ export function Inbox() {
                   </button>
                 )}
                 <button
+                  className="red"
                   aria-label="Delete notification"
                   onClick={async () => {
                     if (await confirm("Delete notification?", i.title))
@@ -422,8 +425,9 @@ function ReportReceipt({ initial }: { initial: Receipt }) {
     queryKey: ["product", "receipt", initial.id],
     queryFn: async () => (await apiGet<Receipt>("/support/bugs/" + initial.id)).data,
     initialData: initial,
-    staleTime: 0,
-    refetchInterval: (query) => query.state.data?.state === "pending" && query.state.data.mailEnabled ? 15000 : false,
+    staleTime: 60_000,
+    refetchInterval: (query) =>
+      query.state.data?.state === "pending" && query.state.data.mailEnabled ? 2 * 60_000 : false,
     retry: false,
   });
   const ticket = result.data;
@@ -535,7 +539,7 @@ export function Support() {
                 </label>
                 <span role="status">{fileName || "No image selected"}</span>
                 {fileName && (
-                  <button type="button" aria-label="Remove screenshot" onClick={() => {
+                  <button type="button" className="red" aria-label="Remove screenshot" onClick={() => {
                     if (attachment.current) attachment.current.value = "";
                     setFileName("");
                     attachment.current?.focus();

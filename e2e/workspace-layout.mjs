@@ -10,6 +10,9 @@ const pages=["/","/personal","/journal","/team-logbook","/profile","/members","/
 const report="reports/live-ui";
 mkdirSync(report,{recursive:true});
 const results=[],errors=[];
+const only = process.argv.find(arg => arg.startsWith("--engine="))?.slice(9);
+const engines = [chromium, firefox, webkit].filter(engine => !only || only === engine.name());
+assert(engines.length, "Unknown browser engine");
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 async function run(engine) {
@@ -45,34 +48,40 @@ async function run(engine) {
     await page.getByRole("button",{name:"Try again"}).click();
     await page.getByRole("button",{name:"New task"}).waitFor();
     for(const path of process.argv.includes("--cards-only") ? [] : pages){
-      await page.close();
-      page=await context.newPage();
-      console.log(name,path);
-      await page.goto(path,{waitUntil:"domcontentloaded"});
-      await page.locator("main h1").first().waitFor();
-      await page.locator(".tf-loading").first().waitFor({state:"hidden"});
-      await page.evaluate(()=>document.fonts.ready);
-      for(const [width,height] of sizes){
-        await page.setViewportSize({width,height});
-        await delay(80);
-        const metrics=await page.evaluate(()=>{
-          const root=document.documentElement;
-          const clip=[...document.querySelectorAll("button,a,label,h1,h2,h3,.tf-pill,th,td")].filter(el=>{
-            const css=getComputedStyle(el);
-            return el.clientWidth>0 && (el.scrollWidth>el.clientWidth+2 && ["hidden","clip"].includes(css.overflowX) || el.scrollHeight>el.clientHeight+2 && ["hidden","clip"].includes(css.overflowY));
-          }).map(el=>el.className);
-          return {overflow:Math.max(0,root.scrollWidth-root.clientWidth),clip,failed:!!document.querySelector(".status-card")};
-        });
-        results.push({name,path,width,height,...metrics});
-        if(metrics.overflow||metrics.clip.length||metrics.failed)errors.push(results.at(-1));
+      for(const theme of ["dark","light"]){
+        // Use the site's own persisted preference. Start each resize sweep on a
+        // fresh page, without injecting scripts into third-party or blank frames.
+        await page.evaluate(value => localStorage.setItem("taskflow_theme", value), theme);
+        await page.close();
+        page=await context.newPage();
+        console.log(name,path,theme);
+        await page.goto(path,{waitUntil:"domcontentloaded"});
+        await page.locator("main h1").first().waitFor();
+        await page.locator(".tf-loading").first().waitFor({state:"hidden"});
+        await page.evaluate(()=>document.fonts.ready);
+        await page.locator('html[data-theme="'+theme+'"]').waitFor();
+        for(const [width,height] of sizes){
+          await page.setViewportSize({width,height});
+          await delay(80);
+          const metrics=await page.evaluate(()=>{
+            const root=document.documentElement;
+            const clip=[...document.querySelectorAll("button,a,label,h1,h2,h3,.tf-pill,th,td")].filter(el=>{
+              const css=getComputedStyle(el);
+              return el.clientWidth>0 && (el.scrollWidth>el.clientWidth+2 && ["hidden","clip"].includes(css.overflowX) || el.scrollHeight>el.clientHeight+2 && ["hidden","clip"].includes(css.overflowY));
+            }).map(el=>el.className);
+            return {overflow:Math.max(0,root.scrollWidth-root.clientWidth),clip,failed:!!document.querySelector(".status-card")};
+          });
+          results.push({name,path,theme,width,height,...metrics});
+          if(metrics.overflow||metrics.clip.length||metrics.failed)errors.push(results.at(-1));
+        }
       }
     }
     console.log(name,results.filter(r=>r.name===name).length,"measurements");
   } finally {await browser.close();}
 }
-for(const engine of [chromium,firefox,webkit]){
+for(const engine of engines){
   try {await run(engine);} catch(e){errors.push([engine.name(),e.message.slice(0,280)]);}
 }
-writeFileSync(report+"/workspace-layout.json",JSON.stringify({results,errors},null,2));
+writeFileSync(report+"/workspace-layout"+(only?"-"+only:"")+".json",JSON.stringify({results,errors},null,2));
 console.log(errors.length, "issues",JSON.stringify(errors.slice(0,5)));
 assert.equal(errors.length,0);

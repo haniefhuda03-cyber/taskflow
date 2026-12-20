@@ -1,6 +1,6 @@
 "use client";
 import { AccessibilityMenu } from "./accessibility";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -45,6 +45,9 @@ function WorkspaceSwitcher({ current, memberships }: {
   current: Membership["workspace"];
   memberships: Membership[];
 }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const optionsId = useId();
   const others = memberships.filter(({ workspace }) => workspace.id !== current.id);
   const identity = (
     <>
@@ -55,23 +58,25 @@ function WorkspaceSwitcher({ current, memberships }: {
   if (!others.length) return <div className="tf-switch">{identity}</div>;
 
   return (
-    <details className="tf-workspaces"
+    <div className="tf-workspaces"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && event.currentTarget.open) {
+        if (event.key === "Escape" && open) {
           event.stopPropagation();
-          event.currentTarget.open = false;
-          event.currentTarget.querySelector("summary")?.focus();
+          setOpen(false);
+          trigger.current?.focus();
         }
       }}
     >
-      <summary className="tf-switch" aria-label={"Switch workspace, current workspace " + current.name}>
+      <button ref={trigger} type="button" className="tf-switch"
+        aria-label={"Switch workspace, current workspace " + current.name}
+        aria-controls={optionsId} aria-expanded={open} onClick={() => setOpen(!open)}>
         {identity}
         <ChevronDown size={16} aria-hidden="true" />
-      </summary>
-      <div className="tf-workspace-options">
+      </button>
+      <div id={optionsId} hidden={!open} className="tf-workspace-options">
         {others.map(({ workspace }) => (
           <button key={workspace.id} type="button" onClick={() => go(workspace.id)}>
             <Avatar name={workspace.name} src={workspace.image} />
@@ -79,7 +84,7 @@ function WorkspaceSwitcher({ current, memberships }: {
           </button>
         ))}
       </div>
-    </details>
+    </div>
   );
 }
 
@@ -117,7 +122,7 @@ export function LiveFrame({
   const [tick, setTick] = useState(0);
   const inbox = useData<{
     entries: { read: boolean; id: string; title: string }[];
-  }>("/me/notifications", 45000);
+  }>("/me/notifications", 2 * 60_000);
   const unread = inbox.data?.entries.filter((n) => !n.read).length ?? 0;
   const [seen, setSeen] = useState<string[]>();
   useEffect(() => {
@@ -231,17 +236,21 @@ export function LiveFrame({
           isOwner={selected?.role === "OWNER"}
         />
         <div className="tf-tools">
-          <AccessibilityMenu />
-          <button aria-label="Toggle theme" onClick={toggleTheme}>
-            {theme === "dark" ? <Sun /> : <Moon />}
-          </button>
-          <Link
-            aria-label={"Notifications, " + unread + " unread"}
-            href="/inbox"
-          >
-            <Bell />
-            {unread > 0 && <b>{unread}</b>}
-          </Link>
+          <div className="tf-utilities" role="group" aria-label="Preferences and notifications">
+            <AccessibilityMenu />
+            <button aria-label="Toggle theme" onClick={toggleTheme}
+              title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
+              {theme === "dark" ? <Sun /> : <Moon />}
+            </button>
+            <Link
+              aria-label={"Notifications, " + unread + " unread"}
+              title="Notifications"
+              href="/inbox"
+            >
+              <Bell />
+              {unread > 0 && <b>{unread}</b>}
+            </Link>
+          </div>
           <button
             title="Live API Inspector"
             aria-label="API Inspector"
@@ -251,7 +260,7 @@ export function LiveFrame({
             <PanelRight />
             <span>Inspector</span>
           </button>
-          <Link href="/profile" aria-label="Account">
+          <Link className="tf-account" href="/profile" aria-label="Account" title="Account">
             <Avatar name={profile.name} src={profile.image} />
           </Link>
         </div>
@@ -306,7 +315,7 @@ export function LiveFrame({
               )}
             </strong>
           </div>
-          <button onClick={logout} title="Sign out" aria-label="Sign out">
+          <button className="red" onClick={logout} title="Sign out" aria-label="Sign out">
             <LogOut size={18} />
             <span>Sign out</span>
           </button>

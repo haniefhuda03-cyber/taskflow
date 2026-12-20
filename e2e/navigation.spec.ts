@@ -22,7 +22,7 @@ test("Brand toggles navigation, workspace list stays inline", async ({page}) => 
   }
   await button("Create account").click();
   await expect(active).toContainText("Kaitoo");
-  await expect(drawer.locator("summary.tf-switch")).toHaveCount(0);
+  await expect(drawer.locator("button.tf-switch")).toHaveCount(0);
   await button("Toggle theme").click();
   await page.getByRole("link",{name:"My tasks",exact:true}).click();
   await expect(page.getByRole("heading",{name:"My tasks"})).toBeVisible();
@@ -36,9 +36,11 @@ test("Brand toggles navigation, workspace list stays inline", async ({page}) => 
   const second = await page.request.post("/api/v1/workspaces", { data:{name:"Design Studio"},headers:{origin}});
   expect(second.ok()).toBeTruthy();
   await page.reload();
-  await expect(drawer.locator("summary.tf-switch")).toBeVisible();
+  await expect(drawer.locator("button.tf-switch")).toBeVisible();
+  await expect(active).toHaveAttribute("aria-expanded", "false");
   const current = await active.locator(".tf-workspace-name").innerText();
   await active.click();
+  await expect(active).toHaveAttribute("aria-expanded", "true");
   await expect(options.locator("button")).toHaveCount(1);
   const other = await options.locator(".tf-workspace-name").innerText();
   expect(other).not.toBe(current);
@@ -49,6 +51,8 @@ test("Brand toggles navigation, workspace list stays inline", async ({page}) => 
   await shot("multiple");
   await page.keyboard.press("Escape");
   await expect(options).toBeHidden();
+  await expect(active).toBeFocused();
+  await expect(active).toHaveAttribute("aria-expanded", "false");
   await active.click();
   await options.locator("button").click();
   await expect(page).toHaveURL(/board/);

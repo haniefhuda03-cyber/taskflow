@@ -1091,7 +1091,7 @@ export function TaskDetailSheet({
               {taskLabels.map((label) => (
                 <span className="task-label" style={{ "--label-color": label.colorHex } as React.CSSProperties} key={label.id}>
                   {label.name}
-                  <button disabled={!canEdit || mutationDisabled} title={!canEdit ? roleTooltip : undefined} onClick={() => void runMutation(`/tasks/${taskId}/labels/${label.id}`, "DELETE")} aria-label={`Remove ${label.name} label`}>×</button>
+                  <button className="red" disabled={!canEdit || mutationDisabled} title={!canEdit ? roleTooltip : undefined} onClick={() => void runMutation(`/tasks/${taskId}/labels/${label.id}`, "DELETE")} aria-label={`Remove ${label.name} label`}>×</button>
                 </span>
               ))}
             </div>
@@ -1118,7 +1118,7 @@ export function TaskDetailSheet({
                     aria-label={`Mark ${subtask.title} ${subtask.isCompleted ? "incomplete" : "complete"}`}
                   />
                   <span className={subtask.isCompleted ? "subtask-completed" : ""}>{subtask.title}</span>
-                  <button disabled={!canEdit || mutationDisabled} title={!canEdit ? roleTooltip : undefined} onClick={() => void runMutation(`/tasks/${taskId}/subtasks/${subtask.id}`, "DELETE")} aria-label={`Delete ${subtask.title}`}>×</button>
+                  <button className="red" disabled={!canEdit || mutationDisabled} title={!canEdit ? roleTooltip : undefined} onClick={() => void runMutation(`/tasks/${taskId}/subtasks/${subtask.id}`, "DELETE")} aria-label={`Delete ${subtask.title}`}>×</button>
                 </li>
               ))}
             </ul>
@@ -1167,7 +1167,7 @@ export function TaskDetailSheet({
                     <RotateCcw size={16} aria-hidden="true" />Restore
                   </button>
                 ) : (
-                  <button className="button button-secondary" disabled={!canSoftDelete || mutationDisabled}
+                  <button className="button button-secondary red" disabled={!canSoftDelete || mutationDisabled}
                     title={!canSoftDelete ? "Only the task creator or workspace owner can remove this task." : undefined}
                     onClick={() => deleteTask("soft")}>
                     <Trash2 size={16} aria-hidden="true" />Move to trash

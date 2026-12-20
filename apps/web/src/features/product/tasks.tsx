@@ -319,6 +319,7 @@ function Editor({
             </label>
             <button
               type="button"
+              className="red"
               aria-label="Remove checklist item"
               onClick={async () => {
                 if (

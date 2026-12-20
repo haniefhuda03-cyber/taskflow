@@ -3,7 +3,7 @@ import * as Select from "@radix-ui/react-select";
 import { ChevronDown, Check } from "lucide-react";
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 
-type Item = { label: string; value: string; disabled?: boolean };
+type Item = { label: string; value: string; disabled?: boolean; danger?: boolean };
 type ChoiceProps = {
   label?: string;
   value?: string | number;
@@ -19,11 +19,11 @@ type ChoiceProps = {
 // Keep option markup close to the form, including disabled and empty options.
 function readOptions(children: ReactNode): Item[] {
   return Children.toArray(children).flatMap((child) => {
-    if (!isValidElement<{ value?: string | number; children: ReactNode; disabled?: boolean }>(child)
+    if (!isValidElement<{ value?: string | number; children: ReactNode; disabled?: boolean; "data-danger"?: boolean }>(child)
         || child.type !== "option") return [];
     const { value, children: text, disabled } = child.props;
     const label = Children.toArray(text).join("");
-    return [{ value: String(value ?? label), label, disabled }];
+    return [{ value: String(value ?? label), label, disabled, danger: child.props["data-danger"] }];
   });
 }
 
@@ -63,7 +63,7 @@ export function Choice({ label, value, defaultValue, name, disabled, title, opti
             sideOffset={6} collisionPadding={{ top: 10, bottom: 10, left: 0, right: 0 }}>
             <Select.Viewport>
               {items.map((item) => (
-                <Select.Item className="tf-option" key={item.value} value={"v:" + item.value}
+                <Select.Item className={item.danger ? "tf-option red" : "tf-option"} key={item.value} value={"v:" + item.value}
                   disabled={item.disabled} textValue={item.label}>
                   <Select.ItemText>{item.label}</Select.ItemText>
                   <Select.ItemIndicator><Check size={16} /></Select.ItemIndicator>

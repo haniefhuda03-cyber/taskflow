@@ -1,6 +1,6 @@
 import { configureRuntime } from "../../netlify/runtime.mjs";
 
-export const config = { schedule: "*/15 * * * *" };
+export const config = { schedule: "*/30 * * * *" };
 
 export default async function runScheduledJobs(_request, context) {
   if (!configureRuntime(context)) return;

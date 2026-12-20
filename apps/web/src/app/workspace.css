@@ -44,7 +44,7 @@ body {
 }
 .brand-area, .profile-link, .connection-summary .telemetry-metric { display: flex; align-items: center; }
 .brand-area { gap: 16px; }
-.telemetry-bar .icon-button:hover, .telemetry-bar .inspector-toggle:hover, .profile-link:hover { background: var(--surface); color: var(--text); }
+.telemetry-bar .icon-button:hover, .telemetry-bar .inspector-toggle:hover { background: var(--surface); color: var(--text); }
 .telemetry-bar .icon-button, .telemetry-bar .inspector-toggle { min-height: 38px; min-width: 38px; color: var(--text-secondary); }
 .telemetry-bar .inspector-toggle { font: 570 14px var(--ui-font); border: 0; background: var(--canvas); padding: 0 12px; gap: 9px; }
 .telemetry-bar .toggle-on { color: var(--accent-ink); background: var(--tint); }

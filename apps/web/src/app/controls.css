@@ -1,8 +1,29 @@
 /* Shared by live, sandbox, dialogs and portalled lists. */
 :root {
-  --row-hover: color-mix(in srgb, var(--accent) 6%, var(--card));
-  --field-hover: color-mix(in srgb, var(--accent-ink) 55%, var(--border-hover));
+  --row-hover: color-mix(in srgb, var(--accent) 12%, var(--card));
+  --action-hover: #163f38;
+  --action-press: #125849;
+  --action-ink: #acffe0;
+  --action-edge: #36c69b;
+  --primary-hover: #42e5ad;
+  --primary-press: #0ba674;
+  --primary-ink: #052e22;
+  --remove-hover: #571e32;
+  --remove-press: #7e193d;
+  --remove-ink: #ffcad7;
   --field-bg: color-mix(in srgb, var(--surface) 55%, var(--card));
+}
+:root[data-theme="light"] {
+  --action-hover: #d2f3e7;
+  --action-press: #a3e5ce;
+  --action-ink: #064936;
+  --action-edge: #087858;
+  --primary-hover: #065b44;
+  --primary-press: #043e30;
+  --primary-ink: #fff;
+  --remove-hover: #ffe0e7;
+  --remove-press: #ffb9ca;
+  --remove-ink: #921130;
 }
 
 body :is(button, input, textarea, label, .eyebrow, .tf-kicker, .sprint-status,
@@ -53,7 +74,6 @@ body button.tf-choice {
   color: var(--text-secondary);
 }
 .tf-choice[data-state="open"] > span:last-child { transform: rotate(180deg); }
-body button.tf-choice:enabled:hover { border-color: var(--field-hover); background: var(--card); }
 body button.tf-choice[data-state="open"] { border-color: var(--accent-ink); background: var(--card); }
 body button.tf-choice:disabled { cursor: not-allowed; color: var(--text-muted); background: var(--surface); }
 body button.tf-choice:focus-visible,
@@ -98,7 +118,6 @@ body button.tf-choice:focus-visible,
   overflow-wrap: anywhere;
 }
 .tf-option > span:has(svg) { flex: none; }
-.tf-choice-list .tf-option[data-highlighted] { background: var(--surface); }
 .tf-choice-list .tf-option[data-state=checked] {
   color: var(--accent-ink);
   background: var(--tint);
@@ -124,7 +143,6 @@ body button.tf-choice:focus-visible,
   letter-spacing: normal;
   justify-content: space-between;
 }
-.tf :is(a,button).tf-row.line:hover,
 .tf button.tf-row.line[aria-current=date] { background: var(--tint); color: var(--accent-ink); }
 .tf .tf-row.line :is(small,time) {
   font: 460 13px/1.45 var(--ui-font);
@@ -225,7 +243,6 @@ body :is(.tf-table-wrap,.data-table-wrap) tbody tr.deleted-row { background: col
 .tf-main .data-table .audit-id { min-width: 150px; }
 .tf-main .audit-table td:first-child { width: 22%; }
 .tf-main .tf-table-wrap .tf-inline button.plain { overflow-wrap: anywhere; }
-.tf .tf-tabs button[aria-pressed=true]:hover { color: var(--accent-ink); background: var(--card); }
 .tf .tf-row.filters { display: grid; grid-template-columns: minmax(160px,2fr) repeat(2,minmax(120px,1fr)); }
 .tf .tf-row.filters :is(button.tf-choice,input) { width:100%; max-width:none; }
 @media (max-width: 940px) {
@@ -293,9 +310,236 @@ body :is(.tf-table-wrap,.data-table-wrap) tbody tr.deleted-row { background: col
   cursor: pointer;
   background: transparent;
 }
-.brand-toggle:hover .brand-name { color: var(--accent-ink); }
+.tf-utilities {
+  --utility-size: 40px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+header .tf-utilities > :is(button,a) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--utility-size);
+  min-height: var(--utility-size);
+  height: var(--utility-size);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.tf-utilities > :is(button,a):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.tf-tools > .tf-account { border-radius: 50%; }
+.tf-utilities b { line-height: 16px; min-width: 16px; text-align: center; }
+@media (max-width: 700px) {
+  .tf-bar .tf-utilities { --utility-size: 36px; gap: 5px; }
+}
+@media (max-width: 380px) {
+  .tf-bar .tf-utilities { --utility-size: 34px; gap: 4px; }
+}
+
+/* Keep the disclosure separate from the destructive action inside it. */
+.tf .tf-disclosure {
+  --disclosure-color: var(--accent-ink);
+  --disclosure-hover: var(--tint);
+  min-width: 0;
+}
+.tf .tf-disclosure-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  gap: 12px;
+  padding: 12px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 12px;
+  color: var(--text);
+  font: 600 14px/1.45 var(--ui-font);
+  transition: background-color 140ms ease-out;
+}
+.tf-disclosure-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tf-disclosure-chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: var(--surface);
+}
+.tf-disclosure-chevron svg { transition: transform 160ms ease-out; }
+.tf-disclosure-trigger[aria-expanded=true] .tf-disclosure-chevron svg { transform: rotate(180deg); }
+.tf-disclosure-trigger:is(:focus-visible,:active,[aria-expanded=true],[data-touch-pressed]) .tf-disclosure-chevron {
+  color: var(--disclosure-color);
+  background: color-mix(in srgb, var(--disclosure-color) 10%, var(--card));
+}
+/* Keep the keyboard cue on the toggle. Enhanced focus and forced colors
+   retain their full control outlines. */
+.tf .tf-disclosure-trigger:focus { outline: none; }
+.tf .tf-disclosure-trigger:focus-visible .tf-disclosure-chevron {
+  outline: 2px solid var(--disclosure-color);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .tf .tf-disclosure-trigger:hover { background: var(--disclosure-hover); }
+  .tf-disclosure-trigger:hover .tf-disclosure-chevron {
+    color: var(--disclosure-color);
+    background: color-mix(in srgb, var(--disclosure-color) 10%, var(--card));
+  }
+}
+.tf .tf-disclosure-trigger:is(:active,[data-touch-pressed]) {
+  background: color-mix(in srgb, var(--disclosure-color) 12%, var(--card));
+  transition: none;
+}
+.tf-disclosure-content:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 14px;
+  padding: 14px 12px;
+  overflow-wrap: anywhere;
+}
+.tf .tf-deletion {
+  --disclosure-color: var(--status-error);
+  --disclosure-hover: color-mix(in srgb, var(--status-error) 5%, var(--card));
+  --disclosure-padding: clamp(16px, 1.6vw, 22px);
+  display: block;
+  padding: 0;
+  align-self: start;
+}
+.tf .tf-deletion > .tf-disclosure-trigger {
+  padding: var(--disclosure-padding);
+  color: var(--disclosure-color);
+  border-radius: calc(var(--panel-radius) - 1px);
+  font-size: 16px;
+  letter-spacing: -.015em;
+}
+.tf .tf-deletion > .tf-disclosure-trigger[aria-expanded=true] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.tf-deletion-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--status-error) 10%, var(--card));
+}
+.tf .tf-disclosure-label small {
+  margin-top: 4px;
+  font: 450 13px/1.5 var(--ui-font);
+  letter-spacing: normal;
+}
+.tf-deletion .tf-disclosure-content:not([hidden]) {
+  padding: var(--disclosure-padding) 0;
+  margin-inline: var(--disclosure-padding);
+  border-top: 1px solid var(--border);
+}
+.tf-deletion .destructive { justify-self: end; }
+@media (max-width: 480px) {
+  .tf .tf-deletion > .tf-disclosure-trigger { align-items: start; gap: 10px; font-size: 15px; }
+  .tf-deletion-icon { width: 34px; height: 34px; }
+  .tf-deletion .tf-disclosure-chevron { width: 28px; height: 28px; }
+  .tf-deletion .destructive { justify-self: stretch; }
+}
+
+/* Keep hit targets fixed. Change the fill immediately on press, including touch. */
+body :is(
+  .tf button:enabled:not(.plain), .tf a[href], .tf label.upload:not(:has(:disabled)),
+  .tf-rail :is(button:enabled,a[href]),
+  .tf-bar button:enabled, .tf-utilities > :is(button,a), .tf-main .text-link,
+  .button, .icon-button, .command-shortcut, .inspector-toggle, button.red,
+  .view-tab, .nav-link, .demo-role-button, .quick-move button, .inspector-tab,
+  .login-side header button, .demo-entry button, .office-film button,
+  button.tf-choice, .tf-choice-list .tf-option, .command-list [cmdk-item]
+):not(:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),.tf-scrim,.brand-toggle,.tf-disclosure-trigger) {
+  --over: var(--action-hover);
+  --down: var(--action-press);
+  --ink: var(--action-ink);
+  --edge: var(--action-edge);
+  transition: box-shadow 130ms ease-out;
+
+  &:is(.primary,.button-primary,.tf-utilities > *) {
+    --over: var(--primary-hover);
+    --down: var(--primary-press);
+    --ink: var(--primary-ink);
+    --edge: var(--accent);
+  }
+  &:is(.destructive,.button-danger) {
+    --over: #981037;
+    --down: #720827;
+    --ink: #fff;
+    --edge: var(--danger);
+  }
+  &.red {
+    --over: var(--remove-hover);
+    --down: var(--remove-press);
+    --ink: var(--remove-ink);
+    --edge: var(--status-error);
+  }
+  &:where(.tf-option[data-highlighted],[cmdk-item][aria-selected=true],.tf-choice[data-state=open]) {
+    color: var(--ink);
+    background-color: var(--over);
+    border-color: var(--edge);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  @media (hover: hover) {
+    &:where(:hover:not(.tf-option,[cmdk-item])) {
+      color: var(--ink);
+      background-color: var(--over);
+      border-color: var(--edge);
+      /* Deadline and journal rows stay flat within their parent card. */
+      &:where(:not(.line,.tf-utilities > *)) {
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 55%, transparent),
+          0 3px 9px color-mix(in srgb, var(--edge) 18%, transparent);
+      }
+    }
+  }
+  &:is(:active,[data-touch-pressed]) {
+    color: var(--ink);
+    background-color: var(--down);
+    border-color: var(--edge);
+    box-shadow: inset 0 0 0 2px var(--edge), inset 0 3px 6px rgb(0 0 0 / 20%);
+    transition: none;
+  }
+}
+
+/* Text actions retain their inline footprint. */
+body :is(.login-switch button,.login-back,.tf button.plain,.table-sort,
+  .table-title-link,.table-task-link,.copy-audit-id):enabled {
+  @media (hover: hover) {
+    &:hover {
+      color: var(--action-ink);
+      background-color: var(--action-hover);
+      border-radius: 5px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      box-shadow: 0 0 0 3px var(--action-hover);
+    }
+  }
+  &:is(:active,[data-touch-pressed]) {
+    color: var(--action-ink);
+    background-color: var(--action-press);
+    border-radius: 5px;
+    text-decoration: underline 2px;
+    text-underline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--action-press);
+  }
+}
 .tf-frame .brand-toggle .brand-name { display: inline; }
-.brand-toggle:focus-visible, summary.tf-switch:focus-visible {
+.brand-toggle:focus-visible, button.tf-switch:focus-visible {
   outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }

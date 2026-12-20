@@ -28,7 +28,40 @@ const navItems = [
   { href: "/docs", label: "API docs", glyph: "docs" },
 ] as const;
 
+// Some touch browsers defer :active until the tap ends. Observe the gesture
+// without capturing it or interfering with scrolling and native clicks.
+function useTouchFeedback() {
+  useEffect(() => {
+    let pressed: Element | null = null;
+    const clear = () => {
+      pressed?.removeAttribute("data-touch-pressed");
+      pressed = null;
+    };
+    const start = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" || !event.isPrimary || !(event.target instanceof Element)) return;
+      clear();
+      pressed = event.target.closest("button:enabled,a[href],label.upload,[role=option]");
+      pressed?.setAttribute("data-touch-pressed", "");
+    };
+    const end = (event: PointerEvent) => {
+      if (event.pointerType === "touch" && event.isPrimary) clear();
+    };
+    document.addEventListener("pointerdown", start, true);
+    document.addEventListener("pointerup", end, true);
+    document.addEventListener("pointercancel", end, true);
+    window.addEventListener("blur", clear);
+    return () => {
+      clear();
+      document.removeEventListener("pointerdown", start, true);
+      document.removeEventListener("pointerup", end, true);
+      document.removeEventListener("pointercancel", end, true);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  useTouchFeedback();
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -45,8 +78,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sessionQuery = useQuery({
     queryKey: ["auth", "session"],
     queryFn: async () => (await getSession()).data,
-    refetchInterval: siteConfig.apiMode==="live"?30000:false,
-    refetchOnWindowFocus: siteConfig.apiMode==="live"?"always":false,
+    // Signed-in checks also fetch /me. Changes and access errors refresh sooner.
+    refetchInterval: (query) =>
+      siteConfig.apiMode === "live" && query.state.data?.user ? 5 * 60_000 : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: siteConfig.apiMode === "live",
     retry: false,
   });
 
@@ -212,7 +248,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             isOwner={user?.role === "OWNER"}
           />
         <div className="telemetry-items">
-          <AccessibilityMenu/>
           {siteConfig.apiMode === "mock" ? (
             <label className="role-switcher">
               <span className="visually-hidden">Switch sandbox role</span>
@@ -230,14 +265,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Choice>
             </label>
           ) : null}
-          <button
-            className="icon-button theme-toggle"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          >
-            <Icon name={theme === "dark" ? "sun" : "moon"} />
-          </button>
+          <div className="tf-utilities" role="group" aria-label="Display preferences">
+            <AccessibilityMenu />
+            <button
+              className="icon-button theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} />
+            </button>
+          </div>
           {siteConfig.apiMode === "mock" && <button className="icon-button tools-toggle" aria-expanded={toolsOpen} title="Chaos Simulator"
             aria-label="Chaos Simulator" onClick={() => setToolsOpen(!toolsOpen)}>
             <Icon name="sliders" />
@@ -300,7 +338,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="nav-label">Architecture Notes</span>
             </button>
             {user ? (
-              <button className="nav-link nav-button" aria-label="Sign Out" onClick={() => void handleSignOut()}>
+              <button className="nav-link nav-button red" aria-label="Sign Out" onClick={() => void handleSignOut()}>
                 <span className="nav-glyph" aria-hidden="true"><Icon name="logout" /></span>
                 <span className="nav-label">Sign Out</span>
               </button>

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { apiSend } from "@/lib/api/client";
 import {
+  Disclosure,
   useProduct,
   useData,
   Heading,
@@ -115,8 +116,7 @@ export function Journal({ team = false }: { team?: boolean }) {
                       </span>
                     </div>
                     {entry && (
-                      <details>
-                        <summary>{entry.title || "Read entry"}</summary>
+                      <Disclosure title={entry.title || "Read entry"}>
                         <Summary item={entry} />
                         {entry.taskIds.map((id) => (
                           <p key={id}>
@@ -124,7 +124,7 @@ export function Journal({ team = false }: { team?: boolean }) {
                               ?.title ?? "Task unavailable"}
                           </p>
                         ))}
-                      </details>
+                      </Disclosure>
                     )}
                   </div>
                 );
@@ -465,10 +465,9 @@ function Editor({
         .slice()
         .reverse()
         .map((r) => (
-          <details key={r.version}>
-            <summary>Version {r.version}</summary>
+          <Disclosure key={r.version} title={"Version " + r.version}>
             <Summary item={r} />
-          </details>
+          </Disclosure>
         ))}
     </section>
   );

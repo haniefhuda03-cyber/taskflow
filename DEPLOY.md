@@ -15,8 +15,8 @@ Untuk satu situs, gunakan Netlify untuk web dan API, Neon untuk PostgreSQL, Upst
 | `TASKFLOW_NETLIFY_API` | `true` |
 | `BETTER_AUTH_URL` | URL utama situs, misalnya `https://taskflow.netlify.app` jika nama tersebut sudah dimiliki |
 | `BETTER_AUTH_SECRET` | Rahasia acak unik minimal 32 karakter |
-| `DATABASE_URL` | URL PostgreSQL Neon dengan TLS untuk database `taskflow`, gunakan pooling untuk runtime |
-| `DIRECT_URL` | URL Neon dari database yang sama dengan pooling dimatikan untuk migrasi |
+| `DATABASE_URL` | URL Neon dengan pooling untuk aplikasi, gunakan `sslmode=verify-full` dengan driver `pg` |
+| `DIRECT_URL` | URL Neon tanpa pooling untuk migrasi Prisma, gunakan `sslmode=require` dan pertahankan parameter Neon lainnya |
 | `REDIS_URL` | URL TCP Upstash dengan akses tulis, diawali `rediss://`, Eviction dimatikan |
 | `RESEND_API_KEY` | Kunci pengiriman dari Resend |
 | `MAIL_FROM` | Alamat pada domain terverifikasi, misalnya `TaskFlow <noreply@mail.haniefufuda.tech>` |
@@ -27,7 +27,7 @@ Untuk satu situs, gunakan Netlify untuk web dan API, Neon untuk PostgreSQL, Upst
 4. Biarkan `RESEND_TEST_RECIPIENT` kosong untuk pengiriman umum. Build mengaktifkan Live, meneruskan API melalui `/api/v1`, dan menjalankan `prisma migrate deploy` setelah build web selesai. Gunakan database baru tanpa seed. Migrasi mengubah database sebelum publikasi sehingga rollback situs tidak membatalkan migrasi. Pastikan role migrasi boleh membuat `taskflow_tenant`. CORS mengikuti origin `BETTER_AUTH_URL`. Preview dan build selain produksi dari main melewatkan pembuatan fungsi dan migrasi.
 5. Periksa log Netlify untuk fungsi `taskflow-api` dan `taskflow-reminders`. Pastikan `/health/ready` menampilkan PostgreSQL dan Redis aktif. Uji alur di bagian 4 sebelum rilis. Jika respons API berupa HTML, periksa build command dan Functions directory. Perubahan pengaturan membutuhkan deploy ulang.
 
-Netlify memeriksa pengingat dan laporan bug tiap 15 menit. Waktu aktual bisa lebih lama jika terjadi kegagalan atau layanan mencapai kuota. Docker lokal tetap memakai BullMQ tiap menit. Pantau kuota [Netlify](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/), [Neon](https://neon.com/docs/introduction/plans), [Upstash](https://upstash.com/docs/redis/help/faq) dan [Resend](https://resend.com/pricing). Upstash dapat menghapus database gratis setelah sekitar 30 hari tanpa permintaan.
+Netlify memeriksa pengingat dan antrean laporan bug setiap 30 menit, pada menit 00 dan 30. Tugas yang dibuat menjelang tenggat bisa terlewat jika sudah jatuh tempo sebelum pemeriksaan berikutnya. Pengiriman bisa lebih lama jika terjadi kegagalan atau layanan mencapai kuota. Docker lokal tetap memakai BullMQ tiap menit. Pantau kuota [Netlify](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/), [Neon](https://neon.com/docs/introduction/plans), [Upstash](https://upstash.com/docs/redis/help/faq) dan [Resend](https://resend.com/pricing). Upstash dapat menghapus database gratis setelah sekitar 30 hari tanpa permintaan.
 
 ## Alternatif dengan API Docker terpisah
 

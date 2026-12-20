@@ -102,23 +102,23 @@ export class InboxController {
   @Get('me/notifications')
   async inbox(@Req() req: SessionRequest) {
     const userId = req.user.id;
-    const entries = await this.db.notification.findMany({
-      where: {
-        userId,
-        dismissed: false,
-        OR: [
-          { workspaceId: null },
-          {
-            workspace: { memberships: { some: { userId, suspended: false } } },
-          },
-        ],
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-    });
-    const preferences = await this.db.preference.findMany({
-      where: { userId },
-    });
+    const [entries, preferences] = await Promise.all([
+      this.db.notification.findMany({
+        where: {
+          userId,
+          dismissed: false,
+          OR: [
+            { workspaceId: null },
+            {
+              workspace: { memberships: { some: { userId, suspended: false } } },
+            },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      }),
+      this.db.preference.findMany({ where: { userId } }),
+    ]);
     return { data: { entries, preferences } };
   }
   @Patch('me/notifications/:id')

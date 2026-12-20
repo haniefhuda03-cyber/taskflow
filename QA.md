@@ -1,10 +1,51 @@
 # Laporan QA TaskFlow
 
-**Periode 19–20 Desember 2026 · Live lokal lulus · Rilis publik masih ditahan**
+**Periode 19–21 Desember 2026 · Live lokal lulus · Rilis publik masih ditahan**
 
 Aplikasi berjalan dengan data nyata di lingkungan lokal saat pengujian. Pengiriman ke pengguna umum memerlukan domain pengirim terverifikasi, uji penerimaan email sungguhan, dan verifikasi konfigurasi hosting. Status ini merujuk pada pengujian yang dicatat di bawah.
 
 ## 1. Cakupan dan riwayat
+
+### Pengujian ulang 20–21 Desember 2026 setelah optimasi Netlify
+
+Build produksi Next.js dan NestJS dijalankan di Docker dengan Node 22, database QA yang awalnya kosong dan email nonaktif. Lima migrasi Prisma selesai. Endpoint `/health/ready` melaporkan PostgreSQL dan Redis aktif. Redis menjawab `PONG`. Tidak ada pengujian tulis ke Neon, Upstash, atau basis data Live.
+
+- 13 dari 13 tes integrasi API lulus di Testcontainers PostgreSQL 17 dan Redis 7. Cakupannya mencakup transaksi, kontrol akses, audit, autentikasi dan respons saat Redis terputus.
+- 12 dari 12 tes Playwright utama lulus secara berurutan. Delapan tes menggunakan API lokal dengan data QA. Empat tes interval dan sinkronisasi memakai respons API terkontrol. Beberapa percobaan sebelumnya terkena HTTP 429 saat pendaftaran beruntun. Pembatasan permintaan tetap aktif.
+- Saat layanan QA diaktifkan kembali, pemeriksaan SQL pada 18 tugas pribadi, 9 entri logbook dan 25 keanggotaan menemukan nol tugas atau logbook tanpa pemilik serta nol keanggotaan dengan pengguna atau workspace yang tidak ditemukan.
+- 36 pemeriksaan kontras token dan formulir login lulus di Chrome. Pemeriksaan autentikasi, formulir, dan kartu gagal koneksi lulus pada 297 kombinasi tampilan, ukuran, dan mesin browser.
+- 792 kombinasi tata letak workspace lulus. Chrome, Firefox dan WebKit masing-masing mencakup 12 rute × 11 ukuran layar × 2 tema. Tidak terdeteksi overflow horizontal halaman, pemotongan pada kontrol yang diukur, atau kartu kegagalan saat memuat data normal. WebKit lambat saat mengubah ukuran halaman profil berulang kali. Pengujian ulang dengan halaman baru untuk setiap tema selesai tanpa temuan tata letak.
+- Enam skenario interaksi tema lulus, masing-masing dua di Chrome, Firefox, dan WebKit. Setiap skenario memeriksa 25 keadaan warna, membuat akun dan tugas pribadi, membatalkan penghapusan, menguji keyboard, serta membuka ulang data setelah reload.
+- Aturan hover umum semula mengganti warna latar tombol utama dan tombol hapus. Pengujian menemukan rasio 1,04:1 untuk tombol utama Dark, serta 1,30:1 untuk tombol utama dan konfirmasi hapus Light. Setelah perbaikan, tombol utama dan konfirmasi hapus menggunakan latar khusus saat hover.
+
+### Uji ulang efek tombol pada 21 Desember 2026
+
+Empat skenario Chrome lulus di lingkungan QA lokal terpisah. Pengujian mencakup formulir, dropdown, navigasi, fokus keyboard, dialog konfirmasi, serta penyimpanan dan pemuatan ulang tugas pribadi. Pada setiap tema, 13 kontrol memiliki warna latar berbeda saat normal, disorot, dan ditekan tanpa perubahan ukuran. Pengujian sentuh di Chrome pada lebar 375 dan 768 piksel memeriksa tombol Sign in di kedua tema dengan pengurangan gerakan aktif. Warna kembali normal setelah sentuhan dibatalkan atau dilepas.
+
+Tombol aksesibilitas, tema dan notifikasi diperiksa pada lebar 320, 360, 375, 382, 390, 768, 941 dan 1366 piksel di kedua tema. Setiap ikon memiliki latar tersendiri dengan sisi 34, 36 atau 40 piksel sesuai lebar layar. Logo navigasi serta tautan foto profil mempertahankan tampilan normal saat disorot dan ditekan.
+
+Bagian penghapusan akun diuji saat tertutup, disorot, terbuka dan menerima fokus keyboard pada lebar 320, 375 dan 1366 piksel. Klik membuka panel tanpa garis hitam di sekeliling judul. Tab menampilkan penanda fokus melingkar di sekitar panah dengan kontras minimal 3:1. Enter dan Spasi mengubah status `aria-expanded` dan visibilitas formulir. Tombol pengalih workspace mengembalikan fokus saat Escape ditekan. Bagian penghapusan workspace dan riwayat versi logbook juga berhasil dibuka dan ditutup di kedua tema. Uji ini tidak mengirim permintaan penghapusan akun atau workspace.
+
+| Rasio kontras setelah perbaikan | Dark | Light |
+|---|---:|---:|
+| Tombol utama normal | 5,83:1 | 5,48:1 |
+| Tombol utama saat hover | 9,18:1 | 8,12:1 |
+| Tombol utama saat ditekan | 4,73:1 | 12,09:1 |
+| Konfirmasi hapus saat hover | 8,52:1 | 8,52:1 |
+| Konfirmasi hapus saat ditekan | 11,80:1 | 11,80:1 |
+| Aksesibilitas, tema, notifikasi saat hover | 9,18:1 | 8,12:1 |
+| Aksesibilitas, tema, notifikasi saat ditekan | 4,73:1 | 12,09:1 |
+| Sign out dan ikon hapus saat hover | 8,97:1 | 7,28:1 |
+| Sign out dan ikon hapus saat ditekan | 7,01:1 | 5,56:1 |
+| Judul Delete my account saat hover | 5,82:1 | 5,77:1 |
+| Tautan tugas pada baris tabel saat hover | 10,06:1 | 8,80:1 |
+| Tautan tugas pada baris tabel saat ditekan | 7,20:1 | 7,28:1 |
+| Opsi dropdown terpilih dengan fokus | 10,06:1 | 8,80:1 |
+| Fokus keyboard pada dropdown | 6,58:1 | 6,44:1 |
+
+Rasio tabel berasal dari pengukuran Chrome. Angka ini hanya mewakili keadaan yang diuji. Hasil tidak mencakup latensi atau kuota Netlify, pengiriman email nyata, maupun perangkat fisik. Bagian berikut mencatat riwayat pengujian sebelumnya.
+
+### Riwayat awal
 
 - Pada 19 Desember, build Linux Node.js 22 untuk frontend Next.js dan backend NestJS berhasil dari salinan Git bersih. Lint dan TypeScript kedua workspace lulus. Audit npm dependensi produksi saat itu melaporkan nol temuan. Hasil tersebut terbatas pada versi dan advisori yang tersedia waktu itu.
 - Versi dasar lokal `658b0fc` setara dengan [commit GitHub 400877ae](https://github.com/haniefhuda03-cyber/taskflow/commit/400877ae094b974f9c2804d75f7686cbeb5e0a6dc54546a9fde81a8d3685b24a). Ekspor empat commit lama beserta satu commit rilis dan clone ulang menghasilkan isi yang identik. ID berbeda karena format objek Git lokal dan GitHub berbeda.

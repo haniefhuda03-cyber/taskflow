@@ -4,13 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
-import { CircleCheck, CircleAlert, X } from "lucide-react";
+import { ChevronDown, CircleCheck, CircleAlert, Trash2, X } from "lucide-react";
 import { explainError } from "@/lib/ui-text";
 export { Failed } from "@/components/status-card";
 import type { Membership, Profile } from "@/lib/api/auth-adapter";
@@ -289,6 +290,38 @@ export function ProductProvider({
     </Product.Provider>
   );
 }
+export function Disclosure({ title, deletionWarning, children }: {
+  title: string;
+  deletionWarning?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={deletionWarning ? "tf-disclosure tf-panel tf-deletion" : "tf-disclosure"}>
+      <button
+        type="button"
+        className="tf-disclosure-trigger"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-labelledby={id + "-title"}
+        aria-describedby={deletionWarning ? id + "-warning" : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {deletionWarning && (
+          <span className="tf-deletion-icon" aria-hidden="true"><Trash2 size={19} /></span>
+        )}
+        <span className="tf-disclosure-label">
+          <span id={id + "-title"}>{title}</span>
+          {deletionWarning && <small id={id + "-warning"}>{deletionWarning}</small>}
+        </span>
+        <span className="tf-disclosure-chevron" aria-hidden="true"><ChevronDown size={18} /></span>
+      </button>
+      <div id={id} hidden={!open} className="tf-disclosure-content">{children}</div>
+    </div>
+  );
+}
+
 export function Heading({
   kicker,
   title,

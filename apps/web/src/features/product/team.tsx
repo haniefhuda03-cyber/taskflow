@@ -5,6 +5,7 @@ import { Copy, Plus, Users } from "lucide-react";
 import type { Sprint, UserRole } from "@/lib/api/types";
 import { Photo, Zone } from "./photo";
 import {
+  Disclosure,
   Heading,
   Modal,
   useProduct,
@@ -281,12 +282,12 @@ function Manage() {
                         <option>
                           {m.role === "MEMBER" ? "Viewer" : "Member"}
                         </option>
-                        <option>{m.suspended ? "Resume" : "Suspend"}</option>
+                        <option data-danger={!m.suspended}>{m.suspended ? "Resume" : "Suspend"}</option>
                         {!m.suspended && <option>Transfer</option>}
-                        <option>Remove</option>
+                        <option data-danger>Remove</option>
                       </Choice>
                     ) : !owner && m.userId === profile.id ? (
-                      <button onClick={() => change(m, "Leave")}>Leave</button>
+                      <button className="red" onClick={() => change(m, "Leave")}>Leave</button>
                     ) : (
                       "—"
                     )}
@@ -416,6 +417,7 @@ function Manage() {
                       {i.email} · {friendly(i.role)}
                     </span>
                     <button
+                      className="red"
                       onClick={async () => {
                         if (
                           await confirm("Revoke invitation?", i.email, "Revoke")
@@ -444,6 +446,7 @@ function Manage() {
                   {s.name} · {friendly(s.status)}
                 </span>
                 <button
+                  className="red"
                   onClick={async () => {
                     if (
                       await confirm(
@@ -465,8 +468,7 @@ function Manage() {
               </div>
             ))}
           </section>
-          <details className="tf-panel">
-            <summary>Delete workspace</summary>
+          <Disclosure title="Delete workspace" deletionWarning="Permanently remove this workspace and its data for all members.">
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -496,7 +498,7 @@ function Manage() {
                 Delete workspace
               </button>
             </form>
-          </details>
+          </Disclosure>
           {transfer && (
             <Modal
               title="Transfer ownership"

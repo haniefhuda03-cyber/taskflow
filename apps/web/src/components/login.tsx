@@ -27,11 +27,11 @@ function OfficeFilm() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
       if (
+        document.hidden ||
         motion.matches ||
         document.documentElement.dataset.access?.includes("motion")
       )
         video.pause();
-      else void video.play().catch(() => setPlaying(false));
     };
     sync();
     const observer = new MutationObserver(sync);
@@ -40,9 +40,11 @@ function OfficeFilm() {
       attributeFilter: ["data-access"],
     });
     motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       observer.disconnect();
       motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
     };
   }, []);
 
@@ -53,9 +55,8 @@ function OfficeFilm() {
         muted
         loop
         playsInline
-        preload="metadata"
+        preload="none"
         poster="/team-at-work.jpg"
-        src="/team-at-work.mp4"
         aria-hidden="true"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -75,6 +76,7 @@ function OfficeFilm() {
           aria-label={playing ? "Pause video" : "Play video"}
           onClick={() => {
             const video = videoRef.current!;
+            if (!video.hasAttribute("src")) video.src = "/team-at-work.mp4";
             if (video.paused) void video.play().catch(() => setFailed(true));
             else video.pause();
           }}
@@ -200,18 +202,17 @@ export function Login({
       <div className="login-side">
         <header>
           <Brand />
-          <AccessibilityMenu />
-          <button
-            className="icon-button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark"
-                ? "Switch to light theme"
-                : "Switch to dark theme"
-            }
-          >
-            <Icon name={theme === "dark" ? "sun" : "moon"} size={20} />
-          </button>
+          <div className="tf-utilities" role="group" aria-label="Display preferences">
+            <AccessibilityMenu />
+            <button
+              className="icon-button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={20} />
+            </button>
+          </div>
         </header>
         <section className="login-content">
           {recovery ? (
