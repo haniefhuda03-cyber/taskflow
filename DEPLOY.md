@@ -1,8 +1,37 @@
 # Deployment TaskFlow dengan data nyata
 
-Gunakan satu frontend sebagai alamat utama. Pilihan awal adalah Netlify untuk Next.js, Render untuk API dan Redis, serta Neon untuk PostgreSQL. Vercel dapat menggantikan Netlify. Situs statis pada [panduan SEO](PUBLIC-SEO.md) hanya memuat panduan fitur.
+Untuk satu situs, gunakan Netlify untuk web dan API, Neon untuk PostgreSQL, Upstash untuk Redis, serta Resend untuk email. Opsi Docker dengan API terpisah ada di bagian 1–3. Situs statis pada [panduan SEO](PUBLIC-SEO.md) hanya memuat panduan fitur.
 
 **Tahan rilis publik sampai email terverifikasi.** Lakukan uji di staging dengan akses terbatas dan database terpisah. Jangan mengaktifkan data produksi pada URL preview atau pull request.
+
+## Netlify Free dengan API satu domain
+
+1. Impor repo dari GitHub. Pilih aplikasi `web` di branch `main`. Di konfigurasi manual, kosongkan Base directory, isi Package directory dengan `apps/web`, Build command dengan `node scripts/build-netlify.mjs`, Publish directory dengan `apps/web/.next`, dan Functions directory dengan `apps/api/dist/functions`. Biarkan Netlify memakai integrasi Next.js dan Node 22 dari `netlify.toml`.
+2. Untuk mengecek halaman publik saja, biarkan `TASKFLOW_NETLIFY_API` kosong dan gunakan `TASKFLOW_PUBLIC_ONLY=true`. Jangan unggah file `.env` atau `.env.live`. Pastikan alamat HTTPS yang diberikan Netlify sudah benar. Batasi akses ke kode dan rahasia produksi untuk build dari repo publik. Nonaktifkan deploy pratinjau dan branch lain jika kredensial tidak dapat dibatasi ke produksi.
+3. Untuk mengaktifkan fungsi, hapus `TASKFLOW_PUBLIC_ONLY` dan `TASKFLOW_API_INTERNAL`. Tambahkan nilai berikut di pengaturan environment Netlify untuk konteks Production. Gunakan URL utama situs yang disetujui Netlify, tanpa garis miring akhir. Build dan Functions membutuhkan akses ke pengaturan backend. Jangan gunakan nilai contoh sebagai kredensial.
+
+| Nama | Isi |
+| --- | --- |
+| `TASKFLOW_NETLIFY_API` | `true` |
+| `BETTER_AUTH_URL` | URL utama situs, misalnya `https://taskflow.netlify.app` jika nama tersebut sudah dimiliki |
+| `BETTER_AUTH_SECRET` | Rahasia acak unik minimal 32 karakter |
+| `DATABASE_URL` | URL PostgreSQL Neon dengan TLS untuk database `taskflow`, gunakan pooling untuk runtime |
+| `DIRECT_URL` | URL Neon dari database yang sama dengan pooling dimatikan untuk migrasi |
+| `REDIS_URL` | URL TCP Upstash dengan akses tulis, diawali `rediss://`, Eviction dimatikan |
+| `RESEND_API_KEY` | Kunci pengiriman dari Resend |
+| `MAIL_FROM` | Alamat pada domain terverifikasi, misalnya `TaskFlow <noreply@mail.haniefufuda.tech>` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Pasangan kunci khusus produksi untuk Web Push |
+| `NEXT_PUBLIC_GITHUB_REPO_URL` | `https://github.com/haniefhuda03-cyber/taskflow` |
+| `NEXT_PUBLIC_DONATE_URL` | `https://sociabuzz.com/haniefufuda/tribe` |
+
+4. Biarkan `RESEND_TEST_RECIPIENT` kosong untuk pengiriman umum. Build mengaktifkan Live, meneruskan API melalui `/api/v1`, dan menjalankan `prisma migrate deploy` setelah build web selesai. Gunakan database baru tanpa seed. Migrasi mengubah database sebelum publikasi sehingga rollback situs tidak membatalkan migrasi. Pastikan role migrasi boleh membuat `taskflow_tenant`. CORS mengikuti origin `BETTER_AUTH_URL`. Preview dan build selain produksi dari main melewatkan pembuatan fungsi dan migrasi.
+5. Periksa log Netlify untuk fungsi `taskflow-api` dan `taskflow-reminders`. Pastikan `/health/ready` menampilkan PostgreSQL dan Redis aktif. Uji alur di bagian 4 sebelum rilis. Jika respons API berupa HTML, periksa build command dan Functions directory. Perubahan pengaturan membutuhkan deploy ulang.
+
+Netlify memeriksa pengingat dan laporan bug tiap 15 menit. Waktu aktual bisa lebih lama jika terjadi kegagalan atau layanan mencapai kuota. Docker lokal tetap memakai BullMQ tiap menit. Pantau kuota [Netlify](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/), [Neon](https://neon.com/docs/introduction/plans), [Upstash](https://upstash.com/docs/redis/help/faq) dan [Resend](https://resend.com/pricing). Upstash dapat menghapus database gratis setelah sekitar 30 hari tanpa permintaan.
+
+## Alternatif dengan API Docker terpisah
+
+Bagian 1–3 hanya diperlukan bila memilih backend Docker. Kosongkan `TASKFLOW_NETLIFY_API` pada jalur tersebut.
 
 ## 1. Siapkan penyimpanan dan alamat
 
@@ -40,7 +69,7 @@ Saat container dimulai, Prisma menjalankan `migrate deploy`. Periksa log migrasi
 
 ### Netlify
 
-Pilih **Add new project → Import an existing project → GitHub**. Gunakan branch `main`, kosongkan base directory agar tetap di root, lalu isi package directory `apps/web`. Konfigurasi `netlify.toml` menggunakan Node 22, build `npm run build --workspace @taskflow/web` dan publish directory `apps/web/.next`. Gunakan integrasi [Next.js](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) dan [pengaturan monorepo](https://docs.netlify.com/build/configure-builds/monorepos/). Build dari Git diperlukan untuk menjalankan rewrite API.
+Pilih **Import from Git → GitHub**. Gunakan branch `main`, kosongkan base directory agar tetap di root, lalu isi package directory `apps/web`. Konfigurasi `netlify.toml` menggunakan Node 22, build `node scripts/build-netlify.mjs` dan publish directory `apps/web/.next`. Gunakan integrasi [Next.js](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) dan [pengaturan monorepo](https://docs.netlify.com/build/configure-builds/monorepos/). Build dari Git diperlukan untuk menjalankan rewrite API.
 
 ### Vercel sebagai alternatif
 

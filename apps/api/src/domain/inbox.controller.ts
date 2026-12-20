@@ -10,12 +10,6 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import {
-  GetObjectCommand,
-  PutObjectCommand,
-  DeleteObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
 import type { Response } from 'express';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -86,13 +80,20 @@ async function clean(input: string, avatar: boolean) {
   }
 }
 const Bucket = process.env.S3_BUCKET;
-const storage = Bucket
-  ? new S3Client({
+// Deployments using database-backed avatars need no platform AWS SDK.
+async function createStorage() {
+  const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } =
+    await import('@aws-sdk/client-s3');
+  return {
+    GetObjectCommand, PutObjectCommand, DeleteObjectCommand,
+    client: new S3Client({
       region: process.env.AWS_REGION || 'auto',
       endpoint: process.env.S3_ENDPOINT || undefined,
       forcePathStyle: true,
-    })
-  : null;
+    }),
+  };
+}
+const storage = Bucket ? await createStorage() : null;
 const photos = ['me/photo', 'workspaces/:workspaceId/photo'];
 @Controller('api/v1')
 @UseGuards(AuthenticatedGuard)
@@ -278,8 +279,8 @@ export class InboxController {
       : await this.db.user.findUnique({ where: { id: userId } });
     const key = record?.image?.split('?asset=')[1];
     if (!storage || !key || !z.uuid().safeParse(key).success) missing();
-    const object = await storage.send(
-      new GetObjectCommand({
+    const object = await storage.client.send(
+      new storage.GetObjectCommand({
         Bucket,
         Key: (workspaceId ?? userId) + '/' + key,
       }),
@@ -304,8 +305,8 @@ export class InboxController {
     const bytes = input.image ? await clean(input.image, true) : null;
     const key = crypto.randomUUID();
     if (bytes && storage)
-      await storage.send(
-        new PutObjectCommand({
+      await storage.client.send(
+        new storage.PutObjectCommand({
           Bucket,
           Key: (workspaceId ?? userId) + '/' + key,
           Body: bytes,
@@ -336,8 +337,8 @@ export class InboxController {
     });
     const prior = old?.split('?asset=')[1];
     if (storage && prior && z.uuid().safeParse(prior).success)
-      await storage.send(
-        new DeleteObjectCommand({
+      await storage.client.send(
+        new storage.DeleteObjectCommand({
           Bucket,
           Key: (workspaceId ?? userId) + '/' + prior,
         }),

@@ -31,7 +31,8 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(Reminders.name);
   constructor(private readonly db: PrismaService) {}
   async onModuleInit() {
-    if (env.demoMode || process.env.NODE_ENV === 'test') return;
+    // Netlify invokes the same jobs on a schedule, without polling Redis.
+    if (env.demoMode || process.env.NODE_ENV === 'test' || process.env.TASKFLOW_RUNTIME === 'netlify') return;
     const url = new URL(env.redisUrl);
     const connection = {
       host: url.hostname,

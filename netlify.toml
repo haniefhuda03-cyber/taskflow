@@ -1,6 +1,9 @@
 [build]
-  command = "npm run build --workspace @taskflow/web"
+  command = "node scripts/build-netlify.mjs"
   publish = "apps/web/.next"
+
+[functions]
+  directory = "apps/api/dist/functions"
 
 [build.environment]
   NODE_VERSION = "22"
