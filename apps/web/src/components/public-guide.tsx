@@ -4,12 +4,9 @@ import { ArrowDown, ArrowUpRight, Check, BookOpen, Layers, CalendarDays } from "
 import { Brand } from "./icon";
 import { guides, guidePaths, isGuidePath } from "@/config/guides";
 
-export function PublicGuide({ path, embedded = false }: {path: string; embedded?: boolean}) {
+export function PublicGuide({ path }: { path: string }) {
   if (!isGuidePath(path)) return null;
   const guide = guides[path];
-  const Heading = embedded ? "h2" : "h1";
-  const Subheading = embedded ? "h3" : "h2";
-  const Content = embedded ? "div" : "main";
   const Feature = path === "/board" || path === "/backlog" ? Layers :
     path === "/journal" || path === "/team-logbook" ? BookOpen : CalendarDays;
 
@@ -22,16 +19,16 @@ export function PublicGuide({ path, embedded = false }: {path: string; embedded?
           <Link href="/board#guide">Scrum board</Link>
           <Link href="/journal#guide">Logbook</Link>
         </nav>
-        <a className="guide-action" href={embedded ? "#sign-in" : "#features"}>
-          {embedded ? "Back to sign in" : "All features"}
+        <a className="guide-action" href="#features">
+          All features
           <ArrowDown aria-hidden="true" size={16} />
         </a>
       </header>
-      <Content>
+      <main>
         <section className="guide-hero" aria-labelledby="guide-heading">
           <div>
             <p className="guide-label"><Feature size={17} aria-hidden="true" />{guide.label}</p>
-            <Heading id="guide-heading">{guide.heading}</Heading>
+            <h1 id="guide-heading">{guide.heading}</h1>
             <p className="guide-lead">{guide.description}</p>
             <Link className="guide-primary" href={path === "/personal" ? "/journal#guide" : "/personal#guide"}>
               {path === "/personal" ? "Explore daily logbooks" : "Explore personal tasks"}
@@ -39,18 +36,18 @@ export function PublicGuide({ path, embedded = false }: {path: string; embedded?
             </Link>
           </div>
           <Image src="/team-at-work.jpg" alt="Teammates reviewing a project around a table with laptops"
-            width={1080} height={900} unoptimized loading={embedded ? "lazy" : "eager"} />
+            width={1080} height={900} unoptimized loading="eager" />
         </section>
         <div className="guide-tips">
           {guide.sections.map(([heading, detail]) =>
             <section key={heading}>
-              <Subheading><Check aria-hidden="true" size={22}/>{heading}</Subheading>
+              <h2><Check aria-hidden="true" size={22}/>{heading}</h2>
               <p>{detail}</p>
             </section>
           )}
         </div>
         <nav id="features" aria-labelledby="guide-topics">
-          <Subheading id="guide-topics">Explore TaskFlow</Subheading>
+          <h2 id="guide-topics">Explore TaskFlow</h2>
           <div>
             {guidePaths.map((url) => (
               <Link key={url} href={url + "#guide"} aria-current={url === path ? "page" : undefined}>
@@ -60,7 +57,7 @@ export function PublicGuide({ path, embedded = false }: {path: string; embedded?
             ))}
           </div>
         </nav>
-      </Content>
+      </main>
       <footer><span>© 2026 TaskFlow™</span><Link href="/support#guide">Help and support <ArrowUpRight size={16} aria-hidden="true" /></Link></footer>
     </div>
   );

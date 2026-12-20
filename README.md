@@ -51,7 +51,7 @@ npm --workspace @taskflow/api run test:unit
 npm --workspace @taskflow/api run test:int
 ```
 
-Pengujian integrasi membutuhkan Docker. [Panduan QA](e2e/README.md) menjelaskan cara menguji browser dan menangkap email secara lokal tanpa menghubungi pengguna. [Aset dan lisensi](apps/web/ASSETS.md) mencantumkan asal media dan font.
+Pengujian integrasi membutuhkan Docker. [Laporan QA](QA.md) merangkum hasil pengujian, pengukuran kontras, dan verifikasi reset. [Panduan QA](e2e/README.md) menjelaskan cara menguji browser dan menangkap email secara lokal tanpa menghubungi pengguna. [Aset dan lisensi](apps/web/ASSETS.md) mencantumkan asal media dan font.
 
 ## Jika aplikasi gagal terhubung
 

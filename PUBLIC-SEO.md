@@ -4,8 +4,8 @@ Gunakan paket statis untuk memperkenalkan TaskFlow tanpa biaya menjalankan API, 
 
 ## Publikasi gratis melalui Netlify
 
-1. Ekstrak `reports/taskflow-public.zip`. Buat repositori GitHub kosong khusus situs, misalnya `taskflow-site`. Repositori kode dapat tetap privat.
-2. Unggah isi hasil ekstraksi ke root repositori baru. Pastikan `build.mjs`, `site/`, `netlify.toml` dan `vercel.json` berada di root. Jangan unggah folder proyek utama, file .env, backup atau laporan. Jangan unggah ZIP saja.
+1. Buat paket baru sesuai bagian Pengembangan di bawah. Buat repositori GitHub kosong khusus situs, misalnya `taskflow-site`. Repositori kode dapat tetap privat.
+2. Unggah isi folder hasil `reports/public-release` ke root repositori baru. Pastikan `build.mjs`, `site/`, `netlify.toml` dan `vercel.json` berada di root. Jangan unggah folder proyek utama, file .env, backup atau laporan. Jangan unggah ZIP saja.
 3. Gunakan paket Free di https://app.netlify.com/ dan impor repositori situs. Biarkan base directory kosong. Netlify membaca perintah `node build.mjs` dan direktori publikasi `dist` dari netlify.toml. Gunakan Node 22. Tidak ada npm install yang diperlukan.
 4. Gunakan alamat utama HTTPS yang diberikan Netlify. Saat build, URL di canonical, Open Graph, JSON-LD, robots, sitemap dan llms diisi otomatis dari variabel URL milik Netlify. Jika nama situs berubah, jalankan deploy ulang. Preview disetel noindex.
 5. Buka /robots.txt, /sitemap.xml, /llms.txt dan /site.webmanifest pada alamat produksi. Pastikan sitemap berisi 12 URL HTTPS yang benar. Periksa bahwa halaman utama dapat dibuka tanpa login dari jendela privat.

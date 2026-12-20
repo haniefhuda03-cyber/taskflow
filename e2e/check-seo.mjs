@@ -66,7 +66,13 @@ try {
     }
     for (const bot of ["robots","googlebot","bingbot","PerplexityBot"]) assert.match(await meta(bot),/^index, follow/);
     assert.equal(await page.locator("h1").count(),1);
-    for(const tag of ["header","main","nav","footer","h2"]) assert.ok(await page.locator(tag).count());
+    assert.equal(await page.locator("main").count(),1);
+    if (mode === "live") {
+      assert.equal(await page.locator("#guide, .guide-discover").count(),0);
+      assert.match(await page.locator("noscript").first().textContent(),/enable JavaScript/);
+    } else {
+      for(const tag of ["header","nav","footer","h2"]) assert.ok(await page.locator(tag).count());
+    }
     assert.equal(await page.locator("img:not([alt]),img[alt='']").count(),0);
     const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
     assert.equal(schema["@graph"][1]["@type"],"WebApplication");
@@ -81,18 +87,42 @@ try {
   await interactive.goto(root.href,{waitUntil:"networkidle"});
   if(mode === "live"){
     await interactive.locator("#sign-in form").first().waitFor({timeout:10000});
-    await interactive.locator(".guide-discover").click();
+    const checkForm = async () => {
+      await interactive.locator("#sign-in form").waitFor();
+      assert.equal(await interactive.locator("#guide, .guide-discover, #features, a[href='#guide']").count(),0);
+      assert.equal(await interactive.locator("header").count(),1);
+      assert.equal(await interactive.locator("footer").count(),1);
+      assert.equal(await interactive.evaluate(() =>
+        document.documentElement.scrollHeight <= Math.ceil(Math.max(innerHeight, document.querySelector("#sign-in").getBoundingClientRect().bottom + scrollY)) + 1
+      ),true);
+    };
+    const click = name => interactive.getByRole("button",{name,exact:true}).click();
+    for(const width of [1440, 375]) {
+      await interactive.setViewportSize({width,height:850});
+      await checkForm();
+      await interactive.screenshot({path:"reports/live-ui/seo-live"+(width===375?"-mobile":"")+".png",fullPage:true});
+      await click("Create account");
+      await checkForm();
+      await click("Sign in");
+      await click("Forgot password?");
+      await checkForm();
+      await click("Back to sign in");
+      await interactive.goto(new URL("/?token=layout-test",root).href);
+      await interactive.getByRole("button",{name:"Save new password"}).waitFor();
+      await checkForm();
+      await click("Back to sign in");
+    }
   } else {
     assert.equal(await interactive.locator("form").count(),0);
+    await interactive.locator("#guide-heading").waitFor();
+    await interactive.screenshot({path:"reports/live-ui/seo-public.png",fullPage:true});
+    await interactive.setViewportSize({width:375,height:850});
+    await interactive.locator("#features a[href='/board#guide']").click();
+    await interactive.waitForURL("**/board#guide");
+    await interactive.getByText("Plan and track a team sprint",{exact:true}).waitFor({timeout:10000});
+    await interactive.screenshot({path:"reports/live-ui/seo-public-mobile.png",fullPage:true});
+    assert.deepEqual(api,[]);
   }
-  await interactive.locator("#guide-heading").waitFor();
-  await interactive.screenshot({path:"reports/live-ui/seo-"+mode+".png",fullPage:true});
-  await interactive.setViewportSize({width:375,height:850});
-  await interactive.locator("#features a[href='/board#guide']").click();
-  await interactive.waitForURL("**/board#guide");
-  await interactive.getByText("Plan and track a team sprint",{exact:true}).waitFor({timeout:10000});
-  await interactive.screenshot({path:"reports/live-ui/seo-"+mode+"-mobile.png",fullPage:true});
-  if(mode==="public")assert.deepEqual(api,[]);
   assert.deepEqual(errors,[]);
   const missing = await page.goto(new URL("/does-not-exist",root).href);
   assert.equal(missing.status(),404);

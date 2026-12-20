@@ -3,7 +3,6 @@
 import { Choice } from "@/features/product/choice";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { PublicGuide } from "./public-guide";
 import { useQueryClient } from "@tanstack/react-query";
 import { AccessibilityMenu } from "@/features/product/accessibility";
 import { Brand, Icon } from "@/components/icon";
@@ -197,7 +196,6 @@ export function Login({
   }
 
   return (
-    <>
     <main className="login-page" id="sign-in">
       <div className="login-side">
         <header>
@@ -517,12 +515,9 @@ export function Login({
           {mock
             ? "Sandbox · Data stays in this browser"
             : "© 2026 TaskFlow™ · Live workspace"}
-          <a className="guide-discover" href="#guide">Explore TaskFlow ↓</a>
         </footer>
       </div>
       <OfficeFilm />
     </main>
-    <PublicGuide path={pathname} embedded />
-    </>
   );
 }

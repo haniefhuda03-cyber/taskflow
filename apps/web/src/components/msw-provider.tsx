@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/icon";
 import { siteConfig } from "@/config/site";
-import { usePathname } from "next/navigation";
-import { PublicGuide } from "./public-guide";
 
 let workerStartPromise: Promise<void> | null = null;
 
@@ -30,7 +28,6 @@ function startMockWorker(): Promise<void> {
 }
 
 export function MswProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -87,12 +84,10 @@ export function MswProvider({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <>
-        <div className="boot-screen" id="sign-in" aria-label="Starting TaskFlow">
-          <Brand />
-        </div>
-        <PublicGuide path={pathname} />
-      </>
+      <main className="boot-screen" aria-label="Starting TaskFlow">
+        <h1><Brand /></h1>
+        <noscript>Please enable JavaScript to sign in to TaskFlow.</noscript>
+      </main>
     );
   }
 

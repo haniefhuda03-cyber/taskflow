@@ -21,7 +21,7 @@
 .guide a { min-height: 42px; font-weight: 600; border-radius: 12px; }
 .guide a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .guide-brand .brand-name { display: inline; }
-.guide-action, .guide-primary, .guide-label, .guide-discover {
+.guide-action, .guide-primary, .guide-label {
   width: fit-content;
   border-radius: 12px;
   padding: 9px 15px;
@@ -56,8 +56,6 @@
 .guide #features a { justify-content: space-between; font-size: 15px; background: var(--card); padding: 14px 18px; }
 .guide #features a[aria-current], .guide #features a:hover { color: var(--accent-ink); background: var(--tint); }
 .guide footer { border-top: 1px solid var(--border); color: var(--text-secondary); flex-wrap: wrap; }
-.login-side .guide-discover { display: inline-flex; align-items: center; margin: 6px auto 0; min-height: 36px; font-weight: 600; }
-.login-side footer:has(.guide-discover) { display: grid; justify-items: center; }
 @media (max-width: 860px) {
   .guide-top nav { display: none; }
   .guide #features > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
