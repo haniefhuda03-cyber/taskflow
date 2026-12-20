@@ -7,10 +7,11 @@ const [local, canonical, mode = "public"] = process.argv.slice(2);
 const root = new URL(local);
 assert.ok(["localhost", "127.0.0.1"].includes(root.hostname));
 const base = new URL(canonical).origin;
-const paths = readdirSync("apps/web/src/app", {recursive: true})
+const appPaths = readdirSync("apps/web/src/app", {recursive: true})
   .map(name => name.replaceAll("\\", "/"))
-  .filter(name => /(^|\/)page\.tsx$/.test(name))
+  .filter(name => /(^|\/)page\.tsx$/.test(name) && name !== "guides/[topic]/page.tsx")
   .map(name => "/" + name.replace(/\/?page\.tsx$/, "")).sort();
+const paths = appPaths.map(path => mode === "live" && path !== "/" ? "/guides" + path : path).sort();
 const read = async path => {
   const response = await fetch(new URL(path, root));
   assert.equal(response.status, 200, path);
@@ -67,11 +68,22 @@ try {
     for (const bot of ["robots","googlebot","bingbot","PerplexityBot"]) assert.match(await meta(bot),/^index, follow/);
     assert.equal(await page.locator("h1").count(),1);
     assert.equal(await page.locator("main").count(),1);
-    if (mode === "live") {
+    const verification = head.locator('meta[name="google-site-verification"]');
+    if (path === "/" && base === "https://taskflow-id.netlify.app") {
+      assert.equal(await verification.count(),1);
+      assert.equal(await meta("google-site-verification"),"cXs_QFBTvKQjOBf6Oar16-fZKHJMKHyY-PCUAFdYgnY");
+    } else {
+      assert.equal(await verification.count(),0);
+    }
+    if (mode === "live" && path === "/") {
       assert.equal(await page.locator("#guide, .guide-discover").count(),0);
       assert.match(await page.locator("noscript").first().textContent(),/enable JavaScript/);
+      assert.match(await page.locator("main").textContent(),/Scrum board/);
+      assert.equal(await page.locator('nav a[href^="/guides/"]').count(),3);
     } else {
       for(const tag of ["header","nav","footer","h2"]) assert.ok(await page.locator(tag).count());
+      const links = await page.locator("#features a").evaluateAll(nodes=>nodes.map(a=>new URL(a.href).pathname).sort());
+      assert.deepEqual(links, paths);
     }
     assert.equal(await page.locator("img:not([alt]),img[alt='']").count(),0);
     const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
@@ -80,11 +92,31 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false,path);
     console.log("PASS",path,title);
   }
+  if (mode === "live") {
+    for (const path of appPaths.filter(p=>p!=="/")) {
+      assert.equal((await page.goto(new URL(path,root).href)).status(),200);
+      for (const bot of ["robots","googlebot","bingbot","PerplexityBot"]) {
+        assert.equal(await page.locator('meta[name="'+bot+'" i]').getAttribute("content"),"noindex, nofollow",path);
+      }
+      assert.ok(!llms.includes("(" + base + path + ")"));
+    }
+    assert.equal((await page.goto(new URL("/guides/unknown",root).href)).status(),404);
+    console.log("PASS private routes excluded from indexing and invalid guide returns 404");
+  }
   const interactive = await browser.newPage({viewport:{width:1440,height:900}});
   const errors = [], api = [];
   interactive.on("pageerror",e=>errors.push(e.message));
   interactive.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/"))api.push(r.method())});
-  await interactive.goto(root.href,{waitUntil:"networkidle"});
+  if (mode === "live") {
+    await interactive.goto(new URL("/guides/board",root).href,{waitUntil:"networkidle"});
+    await interactive.locator("#features a[href='/guides/journal']").click();
+    await interactive.getByRole("heading",{name:"Keep a private daily logbook",exact:true}).waitFor({timeout:10000});
+    assert.deepEqual(api,[]);
+    await interactive.getByRole("link",{name:"TaskFlow home"}).click();
+    await interactive.waitForURL(root.href);
+  } else {
+    await interactive.goto(root.href,{waitUntil:"networkidle"});
+  }
   if(mode === "live"){
     await interactive.locator("#sign-in form").first().waitFor({timeout:10000});
     const checkForm = async () => {
@@ -100,7 +132,8 @@ try {
     for(const width of [1440, 375]) {
       await interactive.setViewportSize({width,height:850});
       await checkForm();
-      await interactive.screenshot({path:"reports/live-ui/seo-live"+(width===375?"-mobile":"")+".png",fullPage:true});
+      assert.equal(await interactive.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
+      if (process.env.SEO_SCREENSHOTS) await interactive.screenshot({path:"reports/live-ui/seo-live"+(width===375?"-mobile":"")+".png",fullPage:true});
       await click("Create account");
       await checkForm();
       await click("Sign in");
@@ -115,12 +148,12 @@ try {
   } else {
     assert.equal(await interactive.locator("form").count(),0);
     await interactive.locator("#guide-heading").waitFor();
-    await interactive.screenshot({path:"reports/live-ui/seo-public.png",fullPage:true});
+    if (process.env.SEO_SCREENSHOTS) await interactive.screenshot({path:"reports/live-ui/seo-public.png",fullPage:true});
     await interactive.setViewportSize({width:375,height:850});
     await interactive.locator("#features a[href='/board#guide']").click();
     await interactive.waitForURL("**/board#guide");
     await interactive.getByText("Plan and track a team sprint",{exact:true}).waitFor({timeout:10000});
-    await interactive.screenshot({path:"reports/live-ui/seo-public-mobile.png",fullPage:true});
+    if (process.env.SEO_SCREENSHOTS) await interactive.screenshot({path:"reports/live-ui/seo-public-mobile.png",fullPage:true});
     assert.deepEqual(api,[]);
   }
   assert.deepEqual(errors,[]);

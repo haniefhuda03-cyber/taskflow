@@ -1,5 +1,5 @@
 import { guidePaths, guides } from "@/config/guides";
-import { siteOrigin } from "@/config/seo";
+import { publicPath, siteOrigin } from "@/config/seo";
 
 export const dynamic = "force-static";
 
@@ -10,7 +10,7 @@ export function GET() {
     "", "## Guides", "",
     ...guidePaths.map((path) => {
       const page = guides[path];
-      return "- [" + page.label + "](" + siteOrigin + path + "): " + page.description;
+      return "- [" + page.label + "](" + siteOrigin + publicPath(path) + "): " + page.description;
     }),
     "", "## Related files", "", "- [Sitemap](" + siteOrigin + "/sitemap.xml)", "",
   ];

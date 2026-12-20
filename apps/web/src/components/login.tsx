@@ -88,6 +88,38 @@ function OfficeFilm() {
   );
 }
 
+function Introduction() {
+  return <>
+    <h1>Sign in to TaskFlow</h1>
+    <p>Manage private tasks, plan team sprints on a Scrum board and keep a daily logbook.</p>
+  </>;
+}
+
+function GuideLinks() {
+  return <nav className="login-guides" aria-label="TaskFlow guides">
+    <a href="/guides/personal">Personal tasks</a>
+    <a href="/guides/board">Scrum board</a>
+    <a href="/guides/journal">Daily logbook</a>
+  </nav>;
+}
+
+export function LoginSkeleton() {
+  return <main className="login-page">
+    <div className="login-side">
+      <header><Brand /></header>
+      <section className="login-content">
+        <Introduction />
+        <noscript>Please enable JavaScript to sign in to TaskFlow.</noscript>
+        <div className="login-loading" aria-hidden="true">
+          <div className="ghost" /><div className="ghost" /><div className="ghost" />
+        </div>
+      </section>
+      <footer><GuideLinks /></footer>
+    </div>
+    <div className="office-film" aria-hidden="true" />
+  </main>;
+}
+
 export function Login({
   theme,
   toggleTheme,
@@ -320,12 +352,10 @@ export function Login({
             </>
           ) : (
             <>
-              <h1>{register ? "Create your account" : "Welcome back"}</h1>
-              <p>
-                {register
-                  ? "Set up your TaskFlow workspace access."
-                  : "Sign in to your TaskFlow workspace."}
-              </p>
+              {register ? <>
+                <h1>Create your account</h1>
+                <p>Set up your TaskFlow workspace access.</p>
+              </> : <Introduction />}
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -515,7 +545,7 @@ export function Login({
         <footer>
           {mock
             ? "Sandbox · Data stays in this browser"
-            : "© 2026 TaskFlow™ · Live workspace"}
+            : <GuideLinks />}
         </footer>
       </div>
       <OfficeFilm />

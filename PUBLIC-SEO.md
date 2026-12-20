@@ -1,5 +1,17 @@
 # Rilis publik TaskFlow
 
+## Aplikasi Live di Netlify
+
+Pada `https://taskflow-id.netlify.app/`, metadata beranda menyertakan tag verifikasi Google Search Console khusus alamat produksi tersebut. Pertahankan tag setelah verifikasi. Perubahan domain memerlukan verifikasi properti baru.
+
+1. Buka properti awalan URL di [Google Search Console](https://search.google.com/search-console/) dan verifikasi melalui Tag HTML setelah deploy selesai.
+2. Di Peta Situs, kirim `sitemap.xml`. Di Inspeksi URL, uji beranda dan minta pengindeksan. Pantau status indeks serta laporan performa untuk melihat kueri, tayangan dan klik.
+3. Sitemap Live memuat beranda dan 11 panduan di `/guides/`. Panduan berisi teks publik yang bisa dibaca tanpa JavaScript. Halaman aplikasi seperti `/profile` dan `/board` memakai `noindex`. Akses ke data tetap dikendalikan oleh sesi dan izin API.
+
+Untuk menguji hasil build Live, jalankan `node e2e/check-seo.mjs http://127.0.0.1:3130 https://taskflow-id.netlify.app live` dengan server lokal yang memakai origin canonical tersebut dan API lokal aktif. Tetapkan `SEO_SCREENSHOTS=1` bila membutuhkan tangkapan layar.
+
+## Situs panduan statis terpisah
+
 Gunakan paket statis untuk memperkenalkan TaskFlow tanpa biaya menjalankan API, database atau worker. Pengunjung dapat membaca 12 halaman panduan fitur. Aplikasi yang mengelola akun dan data pengguna tetap dijalankan terpisah. Paket statis tidak menyediakan pendaftaran, login, formulir bug atau penyimpanan tugas.
 
 ## Publikasi gratis melalui Netlify

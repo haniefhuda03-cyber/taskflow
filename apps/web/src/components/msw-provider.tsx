@@ -37,17 +37,12 @@ export function MswProvider({ children }: { children: React.ReactNode }) {
         },
       }),
   );
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(siteConfig.apiMode === "live");
   const [bootError, setBootError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (siteConfig.apiMode === "live") return;
     let active = true;
-    if (siteConfig.apiMode === "live") {
-      setReady(true);
-      return () => {
-        active = false;
-      };
-    }
 
     startMockWorker()
       .then(() => {

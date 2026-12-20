@@ -32,13 +32,22 @@ export const imageAlt = "Teammates discussing a project around a table with lapt
 export const publicRobots = isPreview ? "noindex, nofollow" :
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
 
-export function pageMetadata(path: GuidePath): Metadata {
+// In the standalone site the guides already occupy the application paths.
+export function publicPath(path: GuidePath) {
+  return publicOnly || path === "/" ? path : "/guides" + path;
+}
+
+export function pageMetadata(path: GuidePath, guide = false): Metadata {
   const { title, description } = guides[path];
-  const url = siteOrigin + path;
+  const url = siteOrigin + (guide ? publicPath(path) : path);
+  const robots = publicOnly || guide || path === "/" ? publicRobots : "noindex, nofollow";
   return {
     title, description,
-    robots: publicRobots,
-    other: { googlebot: publicRobots, bingbot: publicRobots, PerplexityBot: publicRobots },
+    verification: path === "/" && !isPreview && siteOrigin === "https://taskflow-id.netlify.app"
+      ? { google: "cXs_QFBTvKQjOBf6Oar16-fZKHJMKHyY-PCUAFdYgnY" }
+      : undefined,
+    robots,
+    other: { googlebot: robots, bingbot: robots, PerplexityBot: robots },
     alternates: { canonical: url },
     openGraph: {
       type: "website", siteName: "TaskFlow", locale: "en_US",

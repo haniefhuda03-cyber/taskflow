@@ -3,6 +3,11 @@ import Image from "next/image";
 import { ArrowDown, ArrowUpRight, Check, BookOpen, Layers, CalendarDays } from "lucide-react";
 import { Brand } from "./icon";
 import { guides, guidePaths, isGuidePath } from "@/config/guides";
+import { publicOnly, publicPath } from "@/config/seo";
+
+function guideLink(path: keyof typeof guides) {
+  return publicPath(path) + (publicOnly ? "#guide" : "");
+}
 
 export function PublicGuide({ path }: { path: string }) {
   if (!isGuidePath(path)) return null;
@@ -15,9 +20,9 @@ export function PublicGuide({ path }: { path: string }) {
       <header className="guide-top">
         <Link className="guide-brand" href="/" aria-label="TaskFlow home"><Brand /></Link>
         <nav aria-label="Product">
-          <Link href="/personal#guide">Personal tasks</Link>
-          <Link href="/board#guide">Scrum board</Link>
-          <Link href="/journal#guide">Logbook</Link>
+          <Link href={guideLink("/personal")}>Personal tasks</Link>
+          <Link href={guideLink("/board")}>Scrum board</Link>
+          <Link href={guideLink("/journal")}>Logbook</Link>
         </nav>
         <a className="guide-action" href="#features">
           All features
@@ -30,8 +35,8 @@ export function PublicGuide({ path }: { path: string }) {
             <p className="guide-label"><Feature size={17} aria-hidden="true" />{guide.label}</p>
             <h1 id="guide-heading">{guide.heading}</h1>
             <p className="guide-lead">{guide.description}</p>
-            <Link className="guide-primary" href={path === "/personal" ? "/journal#guide" : "/personal#guide"}>
-              {path === "/personal" ? "Explore daily logbooks" : "Explore personal tasks"}
+            <Link className="guide-primary" href={publicOnly ? guideLink(path === "/personal" ? "/journal" : "/personal") : path}>
+              {!publicOnly ? "Open in TaskFlow" : path === "/personal" ? "Explore daily logbooks" : "Explore personal tasks"}
               <ArrowUpRight aria-hidden="true" size={19} />
             </Link>
           </div>
@@ -50,7 +55,7 @@ export function PublicGuide({ path }: { path: string }) {
           <h2 id="guide-topics">Explore TaskFlow</h2>
           <div>
             {guidePaths.map((url) => (
-              <Link key={url} href={url + "#guide"} aria-current={url === path ? "page" : undefined}>
+              <Link key={url} href={guideLink(url)} aria-current={url === path ? "page" : undefined}>
                 {guides[url].label}
                 <ArrowUpRight aria-hidden="true" size={16}/>
               </Link>
@@ -58,7 +63,7 @@ export function PublicGuide({ path }: { path: string }) {
           </div>
         </nav>
       </main>
-      <footer><span>© 2026 TaskFlow™</span><Link href="/support#guide">Help and support <ArrowUpRight size={16} aria-hidden="true" /></Link></footer>
+      <footer><span>© 2026 TaskFlow™</span><Link href={guideLink("/support")}>Help and support <ArrowUpRight size={16} aria-hidden="true" /></Link></footer>
     </div>
   );
 }

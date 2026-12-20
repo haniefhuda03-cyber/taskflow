@@ -5,9 +5,9 @@ import {AccessibilityMenu} from "@/features/product/accessibility";
 import { ProductProvider,Skeleton, Failed, problem } from "@/features/product/common";
 import { LiveFrame } from "@/features/product/frame";
 import { Brand, Icon } from "@/components/icon";
-import { Login } from "@/components/login";
+import { Login, LoginSkeleton } from "@/components/login";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { siteConfig } from "@/config/site";
@@ -61,6 +61,13 @@ function useTouchFeedback() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  // Static product guides never need a session or any workspace requests.
+  const segment = useSelectedLayoutSegment();
+  if (segment === "guides") return children;
+  return <SessionShell>{children}</SessionShell>;
+}
+
+function SessionShell({ children }: { children: React.ReactNode }) {
   useTouchFeedback();
   const pathname = usePathname();
   const router = useRouter();
@@ -209,6 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const toggleTheme = () => setTheme((current) => current === "dark" ? "light" : "dark");
   if (sessionQuery.isPending || !preferencesLoaded) {
+    if (pathname === "/" && siteConfig.apiMode === "live") return <LoginSkeleton />;
     return <main className="tf-boot"><Brand/><Skeleton kind={pathname}/></main>;
   }
   if (sessionQuery.error && !session) return <main><Failed layout="screen" error={sessionQuery.error} retry={sessionQuery.refetch}/></main>;
